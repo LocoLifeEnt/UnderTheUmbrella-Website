@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+
+# Builds
+dist/
+.vite/
+
+# Local environment / secrets
+.env
+.env.*
+!.env.example
+
+# Verification/browser artifacts
+verification/
+.chrome-profile/
+chrome-profile/
+*.png
+*.webm
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS/editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Deployment provider local state
+.cloudflare/
+.wrangler/
+.vercel/
+.netlify/

@@ -1,0 +1,16 @@
+{
+  "name": "under-the-umbrella-website",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Public-facing static website for underdaumbrella.com.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build && node scripts/copy-static-assets.cjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "verify": "node scripts/verify-public-site.cjs"
+  },
+  "devDependencies": {
+    "vite": "8.1.3"
+  }
+}
