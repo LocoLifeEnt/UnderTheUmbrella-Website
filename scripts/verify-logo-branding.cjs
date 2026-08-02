@@ -17,9 +17,6 @@ const ROUTES = [
   { path: "pages/auth.html", kind: "inner", label: "Auth" },
   { path: "pages/portal.html", kind: "inner", label: "Portal" },
   { path: "pages/guest.html", kind: "inner", label: "Guest" },
-  { path: "pages/admin.html", kind: "inner", label: "Admin" },
-  { path: "pages/customer-preview.html", kind: "inner", label: "Customer Preview" },
-  { path: "pages/email-preview.html", kind: "inner", label: "Email Preview" },
 ];
 
 function assert(condition, message) {

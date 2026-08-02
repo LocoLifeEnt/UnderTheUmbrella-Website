@@ -3,8 +3,10 @@
   const isLocalHost = new Set(["127.0.0.1", "localhost", ""]).has(window.location.hostname);
   const requestedMode = isLocalHost
     ? new URLSearchParams(window.location.search).get("availability") || "mock"
-    : "unavailable";
-  const REAL_READONLY_ENDPOINT = "http://127.0.0.1:8787/api/availability";
+    : window.UdaPublicEnv?.availabilityUrl ? "real-readonly" : "unavailable";
+  const REAL_READONLY_ENDPOINT = isLocalHost
+    ? "http://127.0.0.1:8787/api/availability"
+    : window.UdaPublicEnv?.availabilityUrl || "";
   const NORMAL_BOOKING_MONTHS = 3;
   const NORMAL_NOTICE_BUSINESS_DAYS = 7;
 
@@ -112,6 +114,7 @@
     return Promise.resolve({ mode: "mock", timezone: CALENDAR_TIMEZONE, contract, slots, message: "Mock availability only. No Google Calendar details are exposed." });
   }
   async function getRealReadonlyAvailability(options = {}) {
+    if (!REAL_READONLY_ENDPOINT) throw new Error("Availability service is not configured.");
     const params = new URLSearchParams({ mode: "real-readonly", start: options.start || ymd(monthStart(0)), days: String(options.days || 31) });
     const response = await fetch(`${REAL_READONLY_ENDPOINT}?${params.toString()}`, { headers: { Accept: "application/json" } });
     if (!response.ok) {
@@ -123,7 +126,7 @@
   }
   async function getAvailability(options = {}) {
     const mode = options.mode || activeMode;
-    if (!isLocalHost || mode === "unavailable") {
+    if (mode === "unavailable" || (!isLocalHost && !REAL_READONLY_ENDPOINT)) {
       return {
         mode: "unavailable",
         timezone: CALENDAR_TIMEZONE,

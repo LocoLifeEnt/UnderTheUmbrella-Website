@@ -80,6 +80,7 @@ pages/email-preview.html
 public-share-*
 share-page.html
 share-health.json
+NETLIFY_MIGRATION_BASELINE.md
 
 # Backend/sandbox verification scripts are intentionally local-only
 scripts/verify-evs-auth-portal.cjs

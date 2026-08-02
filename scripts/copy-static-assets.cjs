@@ -8,6 +8,12 @@ const copies = [
   ['assets', 'assets'],
   ['pages', 'pages']
 ];
+const localOnlyOutput = [
+  'assets/admin-production.js',
+  'pages/admin.html',
+  'pages/customer-preview.html',
+  'pages/email-preview.html'
+];
 
 for (const [from, to] of copies) {
   const source = path.join(root, from);
@@ -19,4 +25,8 @@ for (const [from, to] of copies) {
   fs.cpSync(source, target, { recursive: true, force: true });
 }
 
-console.log('Copied static assets and public placeholder pages into dist/.');
+for (const relative of localOnlyOutput) {
+  fs.rmSync(path.join(dist, relative), { force: true, recursive: true });
+}
+
+console.log('Copied public static assets/pages into dist/ and removed local-only admin/development previews.');

@@ -30,6 +30,16 @@ for (const relative of required) {
   check(fs.existsSync(path.join(dist, relative)), `dist:${relative}`);
 }
 
+const forbiddenOutput = [
+  'assets/admin-production.js',
+  'pages/admin.html',
+  'pages/customer-preview.html',
+  'pages/email-preview.html'
+];
+for (const relative of forbiddenOutput) {
+  check(!fs.existsSync(path.join(dist, relative)), `dist:forbidden:${relative}`);
+}
+
 const home = readDist('index.html');
 const store = readDist('pages/store.html');
 const membership = readDist('pages/membership.html');
@@ -73,13 +83,23 @@ function walk(directory) {
 }
 walk(dist);
 const secretHits = [];
+const absolutePcPathHits = [];
+const privateLanHits = [];
 for (const file of files) {
   if (!/\.(?:html|js|css|json|txt)$/i.test(file)) continue;
   const text = fs.readFileSync(file, 'utf8');
   if (secretPattern.test(text)) secretHits.push(path.relative(dist, file));
   secretPattern.lastIndex = 0;
+  if (/(?:[A-Za-z]:\\Users\\|\/c\/Users\/|HermesWorkspace)/i.test(text)) {
+    absolutePcPathHits.push(path.relative(dist, file));
+  }
+  if (/https?:\/\/(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/i.test(text)) {
+    privateLanHits.push(path.relative(dist, file));
+  }
 }
 check(secretHits.length === 0, 'security:no-provider-secrets-in-dist', secretHits.join(', '));
+check(absolutePcPathHits.length === 0, 'security:no-absolute-pc-paths-in-dist', absolutePcPathHits.join(', '));
+check(privateLanHits.length === 0, 'security:no-private-lan-dependencies-in-dist', privateLanHits.join(', '));
 
 console.log(JSON.stringify({ status: failures.length ? 'fail' : 'pass', passes: passes.length, failures }, null, 2));
 process.exit(failures.length ? 1 : 0);

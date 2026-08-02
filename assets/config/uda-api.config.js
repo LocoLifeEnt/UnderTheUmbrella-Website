@@ -16,7 +16,7 @@
   const defaultLocalBase = "http://127.0.0.1:8790";
   const apiBase =
     override("api", "utu-api-base") ||
-    (mode === "production" ? "" : defaultLocalBase);
+    (mode === "production" ? publicEnv.apiBaseUrl || "" : defaultLocalBase);
   const supabaseUrl =
     override("supabaseUrl", "utu-supabase-url") ||
     publicEnv.supabaseUrl ||
@@ -53,6 +53,7 @@
     publicCommerceReady,
     productionSourceOfTruth: "Internal UnderTheUmbrella Supabase backend",
     localAdapterRole: "development-test-only",
+    availabilityUrl: publicEnv.availabilityUrl || "",
     calendar: {
       name: "UDA Bookings",
       id: "c_9e75bf3b2069b5cb68bce4be625c4b2b95baef1339a9203afb9651b6154c6c1f@group.calendar.google.com",
