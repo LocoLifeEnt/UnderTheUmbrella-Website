@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const dist = path.join(root, 'dist');
+const failures = [];
+const passes = [];
+
+function check(condition, name, detail = '') {
+  (condition ? passes : failures).push({ name, detail });
+}
+function read(relative) {
+  return fs.readFileSync(path.join(root, relative), 'utf8');
+}
+function readDist(relative) {
+  return fs.readFileSync(path.join(dist, relative), 'utf8');
+}
+
+const required = [
+  'index.html',
+  'pages/auth.html',
+  'pages/portal.html',
+  'pages/store.html',
+  'pages/membership.html',
+  'assets/docs/evs-terms-draft-v0.2.html',
+  'assets/docs/evs-terms-draft-v0.2.pdf'
+];
+for (const relative of required) {
+  check(fs.existsSync(path.join(dist, relative)), `dist:${relative}`);
+}
+
+const home = readDist('index.html');
+const store = readDist('pages/store.html');
+const membership = readDist('pages/membership.html');
+const theme = read('assets/theme-init.js');
+const runtime = read('assets/config/uda-api.config.js');
+const availability = read('assets/evs-availability-adapter.js');
+const checkout = read('assets/evs-booking-builder.js');
+const pricing = read('assets/config/evs-pricing.config.js');
+
+check(home.includes('Under Da Umbrella'), 'brand:home');
+check(!/Under the Umbrella/i.test([home, store, membership, theme].join('\n')), 'brand:no-old-public-name');
+check(theme.includes('?book=evs'), 'navigation:book-now-direct-evs');
+for (const label of ['Dashboard', 'Store', 'Membership', 'Log in']) {
+  check(theme.toLowerCase().includes(label.toLowerCase()), `navigation:${label.toLowerCase().replaceAll(' ', '-')}`);
+}
+check(store.includes('Store catalog not currently offered'), 'commerce:store-fails-closed');
+check(membership.includes('Paid enrollment is not currently offered'), 'commerce:membership-paid-fails-closed');
+check(membership.includes('5%'), 'membership:free-portal-five-percent');
+check(membership.includes('10%') && membership.includes('15%') && membership.includes('20%'), 'membership:paid-discount-tiers');
+check(runtime.includes('publicCommerceReady = false') && runtime.includes('mode !== "production" && !checkoutMissing'), 'runtime:public-checkout-disabled');
+check(runtime.includes('stripeMode !== "test"'), 'runtime:test-stripe-gate');
+check(availability.includes(': "unavailable"') && availability.includes('if (!isLocalHost) return activeMode'), 'availability:no-public-mock');
+check(checkout.includes('!state.termsAccepted || !state.termsAcceptedAt'), 'checkout:explicit-terms-gate');
+check(checkout.includes('acceptedAt: state.termsAcceptedAt'), 'checkout:versioned-acceptance-payload');
+check(pricing.includes('EVS-TERMS-DRAFT-V0.2') && pricing.includes('status: "draft_not_approved"'), 'terms:draft-version-configured');
+
+const pdfPath = path.join(dist, 'assets/docs/evs-terms-draft-v0.2.pdf');
+if (fs.existsSync(pdfPath)) {
+  const signature = fs.readFileSync(pdfPath).subarray(0, 5).toString('ascii');
+  check(signature === '%PDF-', 'terms:pdf-signature');
+}
+
+const secretPattern = /(sk_(?:test|live)_[A-Za-z0-9]{12,}|whsec_[A-Za-z0-9]{12,}|SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*['"][^'"]+)/g;
+const files = [];
+function walk(directory) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const full = path.join(directory, entry.name);
+    if (entry.isDirectory()) walk(full);
+    else files.push(full);
+  }
+}
+walk(dist);
+const secretHits = [];
+for (const file of files) {
+  if (!/\.(?:html|js|css|json|txt)$/i.test(file)) continue;
+  const text = fs.readFileSync(file, 'utf8');
+  if (secretPattern.test(text)) secretHits.push(path.relative(dist, file));
+  secretPattern.lastIndex = 0;
+}
+check(secretHits.length === 0, 'security:no-provider-secrets-in-dist', secretHits.join(', '));
+
+console.log(JSON.stringify({ status: failures.length ? 'fail' : 'pass', passes: passes.length, failures }, null, 2));
+process.exit(failures.length ? 1 : 0);

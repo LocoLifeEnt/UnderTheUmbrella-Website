@@ -1,0 +1,55 @@
+(() => {
+  window.UtuAssistantKnowledge = Object.freeze({
+    mode: "public-deterministic",
+    futureAiEndpoint: { enabled: false, url: "/api/assistant", method: "POST", policy: "Future server-side AI only. Never send private calendar details, OAuth tokens, credentials, payment data, or customer private information." },
+    brand: {
+      publicName: "Under Da Umbrella",
+      parent: "Under Da Umbrella shared account, administration, portal, support, and billing infrastructure.",
+      evs: "EVS / Eye Vision Studioz handles photography, videography, graphic design, prints, editing, proofing, and file delivery.",
+      xls: "XLS / XL Studioz is not part of this active EVS milestone except shared account navigation.",
+      ll3: "LL3 / Loco Life Entertainment is not part of this active EVS milestone except shared account navigation.",
+    },
+    contacts: {
+      admin: "admin@underdaumbrella.com",
+      booking: "booking@underdaumbrella.com",
+      support: "support@underdaumbrella.com",
+      evs: "evs@underdaumbrella.com",
+      xls: "xls@underdaumbrella.com",
+      ll3: "ll3@underdaumbrella.com",
+      projects: "projects@underdaumbrella.com",
+      legal: "legal@underdaumbrella.com",
+      receipts: "receipts@underdaumbrella.com",
+      dmarc: "dmarc@underdaumbrella.com",
+    },
+    pricing: {
+      disclaimer: "EVS public prices are unavailable until the owner approves and configures authoritative server pricing.",
+      screenNotice: "Public pricing and online payment are unavailable.",
+      retainer: "No public retainer or payment amount is offered yet. Contact EVS for a quote.",
+    },
+    booking: {
+      process: "Choose EVS and follow the service path. Public pricing, online availability, and payment are unavailable until owner-approved configuration is complete; use the contact link to request scheduling help.",
+      navigation: "Back preserves the parent path. Home returns to the public homepage.",
+      terms: "EVS Terms draft evs-terms-draft-v0.2 is available for review and download. It is clearly marked DRAFT — NOT APPROVED and is not effective for public payment.",
+      notice: "Normal minimum notice is 7 business days. Inside 7 business days is Early Booking, may require a fee and approval, and is not guaranteed. Same-day requires approval.",
+      holds: "Temporary slot holds exist only in the local sandbox and do not create Google Calendar events.",
+      availability: { green: "Green means available in the local sandbox.", yellow: "Yellow means approval required in the local sandbox.", red: "Red means unavailable. Public online availability is not published yet." },
+    },
+    portal: {
+      accountVsGuest: "Customers can book as a registered account or guest. Guest booking still requires name, email, and a secure temporary project link. Guests can later activate a full account and transfer the project.",
+      customerPortal: "The Customer Portal includes dashboard, bookings, projects, proofs, final downloads, print orders, payments, discounts, membership, messages, news, and account settings. EVS projects display Eye Vision Studioz brand context.",
+      retention: "Free registered portal access remains active for 1 year after the most recent purchase. Paid membership may extend portal availability while active.",
+      statusColors: "Green means ready/available, yellow means pending/in progress, red means action required. Clear text appears with every color.",
+    },
+    proofs: "Workflow: booking retainer reserves appointment; after session proofs are prepared; final balance becomes due; final payment unlocks watermarked low-resolution proofs; customer selects included final photos and may buy extras; selected photos are edited; final files release when finished.",
+    prints: "Prints are available during booking and later after proofs. Print payment is separate from the session retainer. Bundle rules apply automatically by quantity. Production begins after selections and required payment.",
+    downloads: "Customers choose simple download uses like Full Quality, Social Media, Website, Profile Picture, Standard Print, Professional Print, or Special Use. Presets handle dimensions, crop safety, color space, and manual review requirements.",
+    fileQuality: "EVS stores one protected high-quality RGB master and generates derivatives from it. CMYK requires actual printer specs/ICC profile. Large format/upscaling may be automatic, auto-upscale, or manual review required.",
+    discounts: "The Free Customer Portal has no recurring charge and may receive one one-time 5% eligible introductory discount after verification. The three paid monthly tiers have 10%, 15%, and 20% eligible discounts after activation, but enrollment is unavailable until monthly amounts and final terms are owner-approved. There is no permanently free 20% tier.",
+    suggestions: [
+      { label: "Help me book EVS", prompt: "Help me book EVS", action: "open-evs" },
+      { label: "What do the colors mean?", prompt: "What do green yellow red availability colors mean?" },
+      { label: "Account or guest?", prompt: "Should I book with an account or as guest?" },
+      { label: "Proofs and downloads", prompt: "How do proofs final payment and downloads work?" },
+    ],
+  });
+})();

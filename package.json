@@ -8,9 +8,34 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build && node scripts/copy-static-assets.cjs",
     "preview": "vite preview --host 127.0.0.1",
-    "verify": "node scripts/verify-public-site.cjs"
+    "verify": "node scripts/verify-public-site.cjs && node scripts/verify-evs-booking-prototype.cjs && node scripts/verify-evs-full-system.cjs && node scripts/verify-evs-auth-portal.cjs && node scripts/verify-evs-production-readiness.cjs",
+    "verify:public": "node scripts/verify-public-site.cjs",
+    "verify:evs": "node scripts/verify-evs-booking-prototype.cjs",
+    "verify:evs-full": "node scripts/verify-evs-full-system.cjs",
+    "verify:evs-auth": "node scripts/verify-evs-auth-portal.cjs",
+    "availability:server": "node server/local-availability-server.cjs",
+    "backend:server": "node server/uda-local-backend.cjs",
+    "backend:check": "node server/uda-local-backend.cjs --check",
+    "verify:evs-production": "node scripts/verify-evs-production-readiness.cjs",
+    "verify:evs-stripe": "node scripts/verify-evs-stripe-sandbox-checkout.cjs",
+    "generate:public-env": "node scripts/generate-uda-public-env.cjs",
+    "predev": "npm run generate:public-env",
+    "prebuild": "npm run generate:public-env",
+    "preverify": "npm run generate:public-env",
+    "preverify:evs-stripe": "npm run generate:public-env",
+    "verify:evs-stripe-payment": "node scripts/verify-evs-stripe-sandbox-payment.cjs",
+    "preverify:evs-authenticated-sandbox": "npm run generate:public-env",
+    "verify:evs-authenticated-sandbox": "node scripts/verify-evs-authenticated-sandbox-flows.cjs",
+    "preverify:evs-stripe-payment": "npm run generate:public-env",
+    "verify:build": "node scripts/verify-public-build.cjs",
+    "security:scan": "node scripts/scan-source-secrets.cjs"
+  },
+  "dependencies": {
+    "@stripe/stripe-js": "^9.9.0",
+    "sql.js": "^1.13.0"
   },
   "devDependencies": {
+    "puppeteer-core": "^24.31.0",
     "vite": "8.1.3"
   }
 }

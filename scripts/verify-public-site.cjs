@@ -349,12 +349,17 @@ async function getHomepageState(cdp) {
         headline: card.querySelector('.destination-headline')?.textContent.trim(),
         subtitle: [...card.querySelectorAll('.destination-subtitle span')].map((span) => span.textContent.trim())
       })),
-      hasCanopyGroup: !!document.querySelector('.umbrella-canopy'),
-      hasPersonGroup: !!document.querySelector('.umbrella-person'),
-      hasLogo: !!document.querySelector('.logo-figure'),
+      hasLogo: !!document.querySelector('.hero-brand-lockup'),
+      hasOfficialLogoMark: !!document.querySelector('.hero-brand-logo'),
+      logoAccessibleName: document.querySelector('.hero-brand-logo')?.getAttribute('alt') || '',
+      logoBackgroundImage: document.querySelector('.hero-brand-logo')?.getAttribute('src') || '',
+      hasLegacyCanopyGroup: !!document.querySelector('.umbrella-canopy'),
+      hasLegacyPersonGroup: !!document.querySelector('.umbrella-person'),
+      hasLegacyInlineLogoSvg: !!document.querySelector('.umbrella-illustration'),
       hasAssistantEntry: !!document.querySelector('[data-assistant-open]'),
+      primaryNavLabels: [...document.querySelectorAll('.primary-nav-link')].map((link) => link.textContent.trim()),
       headerDisplay: getComputedStyle(document.querySelector('.site-header')).display,
-      logoDisplay: getComputedStyle(document.querySelector('.logo-figure')).display,
+      logoDisplay: getComputedStyle(document.querySelector('.hero-brand-lockup')).display,
       introDisplay: getComputedStyle(document.querySelector('.intro-lockup')).display
     }))()`,
   );
@@ -364,7 +369,8 @@ async function getPathState(cdp) {
   return evaluate(
     cdp,
     `(() => {
-      const visibleText = document.body.innerText
+      const grid = document.querySelector('[data-destination-grid]');
+      const visibleText = (grid?.innerText || '')
         .split(String.fromCharCode(10))
         .map((line) => line.trim())
         .filter(Boolean);
@@ -430,7 +436,7 @@ async function getPathState(cdp) {
         hasToolbar: !!document.querySelector('[data-path-toolbar]'),
         headlineCount: document.querySelectorAll('.destination-grid--path .destination-headline').length,
         subtitleCount: document.querySelectorAll('.destination-grid--path .destination-subtitle').length,
-        logoDisplay: getComputedStyle(document.querySelector('.logo-figure')).display,
+        logoDisplay: getComputedStyle(document.querySelector('.hero-brand-lockup')).display,
         introDisplay: getComputedStyle(document.querySelector('.intro-lockup')).display,
         headerDisplay: getComputedStyle(document.querySelector('.site-header')).display,
         skipDisplay: getComputedStyle(document.querySelector('.skip-link')).display,
@@ -452,8 +458,20 @@ function assertHomepage(state, messagePrefix = "Homepage") {
     `${messagePrefix}: EVS path mode should be off`,
   );
   assert(
-    state.hasCanopyGroup && state.hasPersonGroup && state.hasLogo,
-    `${messagePrefix}: homepage animation/logo structure missing`,
+    state.hasLogo && state.hasOfficialLogoMark,
+    `${messagePrefix}: approved homepage logo structure missing`,
+  );
+  assert(
+    state.logoAccessibleName === "Under Da Umbrella official logo",
+    `${messagePrefix}: homepage logo accessible name changed`,
+  );
+  assert(
+    sameList(state.primaryNavLabels, ["Book Now", "Dashboard", "Store", "Membership", "Log In / Account"]),
+    `${messagePrefix}: required primary navigation is missing or reordered`,
+  );
+  assert(
+    !state.hasLegacyCanopyGroup && !state.hasLegacyPersonGroup && !state.hasLegacyInlineLogoSvg,
+    `${messagePrefix}: legacy separate umbrella/person animation still present`,
   );
   assert(
     state.headerDisplay !== "none" &&

@@ -22,7 +22,7 @@ const DESTINATIONS = [
   },
 ];
 
-const EVS_TREE = {
+const EVS_TREE = window.UtuEvsServicePathsConfig?.tree || {
   label: "EVS",
   children: [
     {
@@ -208,9 +208,81 @@ function createDestinationCard(destination, index) {
 }
 
 function getCurrentEVSNode() {
-  if (!evsPath) return EVS_TREE;
+  return getEVSNodeForPath(evsPath || []);
+}
 
-  return evsPath.reduce((node, index) => node.children[index], EVS_TREE);
+function getEVSNodeForPath(path = []) {
+  return path.reduce((node, index) => node.children[index], EVS_TREE);
+}
+
+function getEVSPathLabels(path = evsPath || []) {
+  const labels = [];
+  let node = EVS_TREE;
+
+  for (const index of path) {
+    const child = node.children[index];
+    if (!child) break;
+    labels.push(child.label);
+    node = child;
+  }
+
+  return labels;
+}
+
+function dispatchEVSPathState(mode) {
+  const node = mode === "path" ? getCurrentEVSNode() : EVS_TREE;
+  const pathLabels = mode === "path" ? getEVSPathLabels() : [];
+  const pathKey = pathLabels.join(" > ");
+  const serviceRule = window.UtuEvsServicePathsConfig?.findRule?.(pathLabels) || null;
+
+  window.dispatchEvent(
+    new CustomEvent("utu:evs-path-state", {
+      detail: {
+        mode,
+        pathLabels,
+        pathKey,
+        serviceRule,
+        currentLabel: node.label,
+        childLabels: node.children.map((child) => child.label),
+        isLeaf: mode === "path" && node.children.length === 0,
+      },
+    }),
+  );
+}
+
+function confirmIntentionalServiceChange(nextPath) {
+  const nextNode = getEVSNodeForPath(nextPath);
+  if (nextNode.children.length !== 0) return true;
+
+  const nextLabels = getEVSPathLabels(nextPath);
+  const nextKey = nextLabels.join(" > ");
+  const bookingState = window.UtuEvsBookingBuilder?.getState?.();
+  const activeLeafKey = bookingState?.activeLeafPathKey || "";
+
+  if (!activeLeafKey || activeLeafKey === nextKey) return true;
+
+  const pkg = bookingState?.package || {};
+  const hasCustomerSelections = Boolean(
+    bookingState?.selectedSlot ||
+      pkg.customRequests ||
+      (Array.isArray(pkg.addOns) && pkg.addOns.length > 0) ||
+      Object.keys(bookingState?.printCart || {}).length > 0 ||
+      bookingState?.membershipTier !== "free_portal" ||
+      bookingState?.discountClaim?.status === "claimed" ||
+      pkg.duration !== "one_hour" ||
+      pkg.locationType !== "studio_or_local" ||
+      pkg.photoQuantity !== "standard_gallery" ||
+      pkg.editQuantity !== "standard_edits" ||
+      pkg.advancedEditing !== "basic_cleanup" ||
+      pkg.rawOption !== "no_raw" ||
+      pkg.travel !== "local_travel",
+  );
+
+  if (!hasCustomerSelections) return true;
+
+  return window.confirm(
+    "Changing your session type may update options connected to your current service. Your unrelated selections will remain saved. Continue?",
+  );
 }
 
 function getLabelSize(label) {
@@ -276,7 +348,7 @@ function renderDestinations() {
   const grid = document.querySelector("[data-destination-grid]");
   if (!grid) return;
 
-  document.title = "Under the Umbrella";
+  document.title = "Under Da Umbrella";
   evsPath = null;
   document.body.classList.remove("evs-path-mode");
   grid.classList.remove("destination-grid--path");
@@ -291,6 +363,7 @@ function renderDestinations() {
   });
 
   grid.replaceChildren(fragment);
+  dispatchEVSPathState("home");
 }
 
 function renderEVSPath(nextPath = []) {
@@ -301,7 +374,7 @@ function renderEVSPath(nextPath = []) {
   evsPath = nextPath;
   const node = getCurrentEVSNode();
   document.title =
-    node.label === "EVS" ? "EVS — Under the Umbrella" : `${node.label} — EVS`;
+    node.label === "EVS" ? "EVS — Under Da Umbrella" : `${node.label} — EVS`;
   document.body.classList.add("evs-path-mode");
   grid.classList.add("destination-grid--path");
   grid.setAttribute("data-path-depth", String(nextPath.length));
@@ -319,6 +392,7 @@ function renderEVSPath(nextPath = []) {
   fragment.appendChild(createEVSNav());
 
   grid.replaceChildren(fragment);
+  dispatchEVSPathState("path");
 }
 
 function goBackEVSPath() {
@@ -351,7 +425,10 @@ function initEVSPathNavigation() {
     const pathChoice = target.closest("[data-path-choice]");
     if (pathChoice instanceof HTMLElement) {
       const index = Number(pathChoice.dataset.nodeIndex);
-      if (!Number.isNaN(index)) renderEVSPath([...(evsPath || []), index]);
+      if (!Number.isNaN(index)) {
+        const nextPath = [...(evsPath || []), index];
+        if (confirmIntentionalServiceChange(nextPath)) renderEVSPath(nextPath);
+      }
       return;
     }
 
@@ -391,7 +468,7 @@ function initThemeToggle() {
   setTheme(savedTheme || "light");
 
   const toggle = document.querySelector("[data-theme-toggle]");
-  if (!toggle) return;
+  if (!toggle || toggle.dataset.themeBound) return;
 
   toggle.addEventListener("click", () => {
     const current =
@@ -407,42 +484,36 @@ function runIntro() {
   document.body.classList.add("is-ready");
 
   if (reducedMotion) {
-    document.body.classList.add(
-      "show-welcome",
-      "show-title",
-      "show-umbrella",
-      "show-person",
-      "show-cards",
-    );
+    document.body.classList.add("show-welcome", "show-title", "show-cards");
     return;
   }
 
   window.setTimeout(() => document.body.classList.add("show-welcome"), 450);
   window.setTimeout(() => document.body.classList.add("show-title"), 1400);
-  window.setTimeout(() => document.body.classList.add("show-umbrella"), 2050);
-  window.setTimeout(() => document.body.classList.add("show-person"), 2800);
   window.setTimeout(() => document.body.classList.add("show-cards"), 3550);
 }
 
 function offerInitialMarkup() {
   return `
-    <div class="offer-kicker" id="offer-title">🎉 Special Visitor Offer</div>
-    <h2>Click below to reveal your exclusive discount.</h2>
-    <p>A private little reward for wandering into the creative lobby instead of doom-scrolling like a civilized raccoon.</p>
+    <div class="offer-kicker" id="offer-title">Customer savings</div>
+    <h2>Create a free portal or review paid membership benefits.</h2>
+    <p>A verified free Customer Portal may receive a one-time 5% discount on an eligible purchase. Paid monthly tiers offer 10%, 15%, or 20% on eligible purchases after activation. Paid enrollment remains unavailable until monthly prices and final terms are owner-approved.</p>
     <div class="offer-actions">
-      <button class="offer-button primary" type="button" data-claim-discount>Claim Discount</button>
-      <button class="offer-button secondary" type="button" data-close-offer>Maybe Later</button>
+      <button class="offer-button primary" type="button" data-claim-discount>Create Free Portal</button>
+      <a class="offer-button secondary" href="pages/membership.html">View Memberships</a>
+      <button class="offer-button secondary" type="button" data-maybe-later-offer>Maybe Later</button>
     </div>
   `;
 }
 
 function offerGotchaMarkup() {
   return `
-    <div class="offer-kicker" id="offer-title">😂 Gotcha!</div>
-    <h2>Fool, you're not getting no damn discount. 😆</h2>
-    <p>Prototype confirmed: promotional popup works, punchline delivered, capitalism briefly defeated.</p>
+    <div class="offer-kicker" id="offer-title">Offer saved</div>
+    <h2>Sign in or create a free Customer Portal to continue.</h2>
+    <p>Your EVS booking selections remain saved on this device while you complete secure account access. The introductory discount is one-time, eligibility-controlled, and is not the paid 20% tier.</p>
     <div class="offer-actions">
-      <button class="offer-button primary" type="button" data-close-offer>Back to Homepage</button>
+      <a class="offer-button primary" href="pages/auth.html?return=evs&offer=free-portal-intro-5" data-offer-auth-link>Log In / Sign Up</a>
+      <button class="offer-button secondary" type="button" data-close-offer>Keep browsing</button>
     </div>
   `;
 }
@@ -470,7 +541,7 @@ function initOfferPopup() {
   }
 
   function showOffer() {
-    if (hasOpened || document.body.classList.contains("evs-path-mode")) return;
+    if (hasOpened || document.body.classList.contains("evs-path-mode") || localStorage.getItem("utu-offer-dismissal")) return;
     hasOpened = true;
     restoreFocusTo =
       document.activeElement instanceof HTMLElement
@@ -485,7 +556,8 @@ function initOfferPopup() {
     }, 180);
   }
 
-  function closeOffer() {
+  function closeOffer(reason = "closed") {
+    localStorage.setItem("utu-offer-dismissal", JSON.stringify({ reason, at: new Date().toISOString() }));
     modal.classList.remove("is-visible");
     window.setTimeout(() => {
       modal.hidden = true;
@@ -499,14 +571,20 @@ function initOfferPopup() {
     if (!(target instanceof Element)) return;
 
     if (target.matches("[data-claim-discount]")) {
+      localStorage.setItem("utu-offer-claim-intent", JSON.stringify({ promotionId: "free-portal-intro-5", at: new Date().toISOString() }));
       content.innerHTML = offerGotchaMarkup();
-      const backButton = modal.querySelector("[data-close-offer]");
+      const backButton = modal.querySelector("[data-offer-auth-link]");
       if (backButton) backButton.focus();
       return;
     }
 
+    if (target.matches("[data-maybe-later-offer]")) {
+      closeOffer("maybe_later");
+      return;
+    }
+
     if (target.matches("[data-close-offer]")) {
-      closeOffer();
+      closeOffer("dismissed");
     }
   });
 
@@ -527,8 +605,38 @@ function initOfferPopup() {
   });
 }
 
+function getEVSPathIndexesForLabels(labels = []) {
+  let node = EVS_TREE;
+  const path = [];
+  for (const label of labels) {
+    const index = node.children.findIndex((child) => child.label === label);
+    if (index < 0) return null;
+    path.push(index);
+    node = node.children[index];
+  }
+  return path;
+}
+
+function restoreEVSCheckoutPathIfRequested() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("restore") !== "evs-checkout") return false;
+  try {
+    const draft = JSON.parse(localStorage.getItem("utu-evs-booking-draft") || "null");
+    const path = getEVSPathIndexesForLabels(draft?.pathLabels || []);
+    if (!path || !path.length) return false;
+    renderEVSPath(path);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 function bootHomepage() {
-  renderDestinations();
+  const openBooking = new URLSearchParams(window.location.search).get("book") === "evs";
+  if (!restoreEVSCheckoutPathIfRequested()) {
+    if (openBooking) renderEVSPath([]);
+    else renderDestinations();
+  }
   initEVSPathNavigation();
   initThemeToggle();
   runIntro();

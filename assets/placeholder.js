@@ -35,7 +35,7 @@ function setTheme(theme) {
 function initThemeToggle() {
   setTheme(localStorage.getItem('utu-theme') || 'light');
   const toggle = document.querySelector('[data-theme-toggle]');
-  if (toggle) {
+  if (toggle && !toggle.dataset.themeBound) {
     toggle.addEventListener('click', () => {
       const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
       setTheme(current === 'dark' ? 'light' : 'dark');
@@ -67,7 +67,7 @@ function renderPlaceholder() {
 function bootPlaceholder() {
   initThemeToggle();
   renderPlaceholder();
-  document.body.classList.add('is-ready', 'show-welcome', 'show-title', 'show-umbrella', 'show-person', 'show-cards');
+  document.body.classList.add('is-ready', 'show-welcome', 'show-title', 'show-cards');
 }
 
 document.addEventListener('DOMContentLoaded', bootPlaceholder);

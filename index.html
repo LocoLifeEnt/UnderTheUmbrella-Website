@@ -3,20 +3,26 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Under the Umbrella front-end homepage prototype." />
-  <title>Under the Umbrella</title>
+  <meta name="description" content="Under Da Umbrella — creative services, customer accounts, memberships, and EVS booking." />
+  <title>Under Da Umbrella</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='black' d='M8 30Q32 4 56 30H8zM30 30h4v24h-4zM24 54h18v4H24z'/%3E%3C/svg%3E" />
   <link rel="preload" href="assets/styles.css" as="style" />
+  <script src="assets/theme-init.js"></script>
   <link rel="stylesheet" href="assets/styles.css" />
 </head>
 <body class="home" data-page="home">
   <a class="skip-link" href="#destinations">Skip to destinations</a>
 
-  <header class="site-header" aria-label="Prototype header">
+  <header class="site-header" aria-label="Under Da Umbrella header">
+    <a class="site-brand-link" href="index.html" aria-label="Under Da Umbrella — Home">
+      <span class="brand-logo-mark site-brand-mark" aria-hidden="true"></span>
+    </a>
     <button class="assistant-entry" type="button" data-assistant-open aria-haspopup="dialog" aria-controls="site-assistant-panel">
       <span class="assistant-spark" aria-hidden="true"></span>
-      <span class="assistant-entry-text">Ask Under the Umbrella...</span>
+      <span class="assistant-entry-text">Ask Under Da Umbrella…</span>
     </button>
+
+    <a class="login-link" href="pages/auth.html" data-login-link>Account</a>
 
     <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false">
       <span class="toggle-orb" aria-hidden="true"></span>
@@ -28,28 +34,12 @@
     <section class="hero" aria-labelledby="home-title">
       <div class="scene-frame">
         <div class="intro-lockup" aria-live="polite">
-          <div class="intro-welcome" data-intro="welcome">Welcome</div>
-          <h1 id="home-title" class="intro-title" data-intro="title">Under the Umbrella</h1>
+          <div class="intro-welcome" data-intro="welcome">Welcome to</div>
+          <div class="hero-brand-lockup">
+            <img class="hero-brand-logo" src="assets/brand/under-da-umbrella/svg/Under_Da_Umbrella_Black_Transparent.svg" alt="Under Da Umbrella official logo" />
+            <h1 id="home-title" class="intro-title hero-brand-title" data-intro="title">Under Da Umbrella</h1>
+          </div>
         </div>
-
-        <figure class="logo-figure" aria-label="A giant minimalist umbrella floating over a seated person silhouette.">
-          <svg class="umbrella-illustration" viewBox="0 0 640 520" role="img" aria-labelledby="umbrella-title umbrella-desc" xmlns="http://www.w3.org/2000/svg">
-            <title id="umbrella-title">Under the Umbrella silhouette</title>
-            <desc id="umbrella-desc">A large umbrella canopy centered over a seated person, rendered as a clean black silhouette.</desc>
-            <g fill="currentColor">
-              <g class="umbrella-canopy">
-                <path d="M76 230c22-75 85-133 166-157 39-12 78-15 78-15s39 3 78 15c81 24 144 82 166 157 3 10-5 20-16 20H92c-11 0-19-10-16-20Zm51-13h386c-31-74-111-125-193-125S158 143 127 217Z" />
-                <path d="M310 225h20v158c0 31-23 54-54 54-28 0-50-19-54-46h31c4 10 12 16 23 16 18 0 34-11 34-34V225Z" />
-              </g>
-              <g class="umbrella-person">
-                <circle cx="320" cy="306" r="28" />
-                <path d="M270 367c0-30 22-53 50-53s50 23 50 53v42H270v-42Z" />
-                <path d="M262 410h117c16 0 29 13 29 29 0 8-6 14-14 14H246c-8 0-14-6-14-14 0-16 14-29 30-29Z" />
-                <path d="M244 448h152c19 0 34 12 34 27 0 7-6 13-13 13H223c-7 0-13-6-13-13 0-15 15-27 34-27Z" />
-              </g>
-            </g>
-          </svg>
-        </figure>
 
         <nav id="destinations" class="destination-grid" aria-label="Choose the company you are looking for" data-destination-grid>
           <!-- Destination cards are rendered by assets/app.js. The empty nav is intentional, not laziness with a keyboard. -->
@@ -66,7 +56,17 @@
     </section>
   </div>
 
+  <script src="assets/config/site-assistant-knowledge.js" defer></script>
+  <script src="assets/config/evs-service-paths.config.js" defer></script>
+  <script src="assets/config/evs-pricing.config.js" defer></script>
+  <script src="assets/config/export-presets.config.js" defer></script>
+  <script src="https://js.stripe.com/v3/" defer></script>
+  <script src="assets/config/uda-public-env.local.js" defer></script>
+  <script src="assets/config/uda-api.config.js" defer></script>
+  <script src="assets/uda-api-client.js" defer></script>
+  <script src="assets/evs-availability-adapter.js" defer></script>
   <script src="assets/site-assistant.js" defer></script>
+  <script src="assets/evs-booking-builder.js" defer></script>
   <script src="assets/app.js" defer></script>
 </body>
 </html>

@@ -5,11 +5,41 @@ node_modules/
 dist/
 .vite/
 
-# Local environment / secrets
+# Environment and private values
 .env
 .env.*
 !.env.example
 
+# Credentials, tokens, private keys, and password vaults
+credentials/
+credential/
+tokens/
+private-keys/
+*.pem
+*.key
+*.p12
+*.pfx
+*.ppk
+*.jks
+*.keystore
+*.kdbx
+id_rsa*
+id_ed25519*
+
+# Local server runtime data
+server/dev-data/
+*.sqlite
+*.sqlite-*
+*.db-journal
+*.db
+*.db-*
+*.mdb
+
+# Customer/user uploads must never enter the public repository
+uploads/
+user-uploads/
+customer-uploads/
+private-uploads/
 # Verification/browser artifacts
 verification/
 .chrome-profile/
@@ -30,8 +60,38 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Browser-safe generated local runtime config
+assets/config/uda-public-env.local.js
+
 # Deployment provider local state
+# Cloudflare local state
 .cloudflare/
 .wrangler/
+
+# Local-only development/backend/admin materials
+/server/
+/animation/
+/brand-source/
+/docs/
+assets/admin-production.js
+pages/admin.html
+pages/customer-preview.html
+pages/email-preview.html
+public-share-*
+share-page.html
+share-health.json
+
+# Backend/sandbox verification scripts are intentionally local-only
+scripts/verify-evs-auth-portal.cjs
+scripts/verify-evs-authenticated-sandbox-flows.cjs
+scripts/verify-evs-full-system.cjs
+scripts/verify-evs-production-readiness.cjs
+scripts/verify-evs-stripe-sandbox-checkout.cjs
+scripts/verify-evs-stripe-sandbox-payment.cjs
+
+# Public draft terms referenced by the booking presentation
+!assets/docs/
+!assets/docs/evs-terms-draft-v0.2.html
+!assets/docs/evs-terms-draft-v0.2.pdf
 .vercel/
 .netlify/
