@@ -60,15 +60,43 @@ check(
 for (const label of ['Dashboard', 'Store', 'Membership', 'Log in']) {
   check(theme.toLowerCase().includes(label.toLowerCase()), `navigation:${label.toLowerCase().replaceAll(' ', '-')}`);
 }
-check(store.includes('Store catalog not currently offered'), 'commerce:store-fails-closed');
-check(membership.includes('Paid enrollment is not currently offered'), 'commerce:membership-paid-fails-closed');
+check(
+  store.includes('there is no separate public store checkout yet') &&
+    store.includes('not sold from a standalone store page'),
+  'commerce:store-fails-closed'
+);
+check(
+  membership.includes('Paid enrollment is not open yet.') &&
+    membership.includes('Recurring billing is not live'),
+  'commerce:membership-paid-fails-closed'
+);
 check(membership.includes('5%'), 'membership:free-portal-five-percent');
-check(membership.includes('10%') && membership.includes('15%') && membership.includes('20%'), 'membership:paid-discount-tiers');
+check(
+  membership.includes('$9.99 / month or $99 / year') &&
+    membership.includes('10% off') &&
+    membership.includes('5% off') &&
+    !membership.includes('15% off') &&
+    !membership.includes('20% off'),
+  'membership:approved-launch-plan'
+);
 check(runtime.includes('publicCommerceReady = false') && runtime.includes('mode !== "production" && !checkoutMissing'), 'runtime:public-checkout-disabled');
 check(runtime.includes('stripeMode !== "test"'), 'runtime:test-stripe-gate');
 check(availability.includes(': "unavailable"') && availability.includes('if (!isLocalHost) return activeMode'), 'availability:no-public-mock');
-check(checkout.includes('owner review required') && checkout.includes('checkout is not enabled on this page'), 'checkout:owner-gated-preview');
-check(checkout.includes('evs-catalog-quote') && !checkout.includes('createCheckoutIntent'), 'checkout:server-quote-only');
+check(
+  checkout.includes('owner review required') &&
+    checkout.includes('Stripe test sandbox') &&
+    checkout.includes('create-evs-checkout-intent') &&
+    checkout.includes('checkoutIdempotencyKey') &&
+    checkout.includes('payment_intent_created'),
+  'checkout:owner-gated-test-preview'
+);
+check(
+  checkout.includes('CATALOG_FUNCTION = "evs-catalog-preview"') &&
+    checkout.includes('action: "quote"') &&
+    checkout.includes('The browser never calculates totals.') &&
+    checkout.includes('CHECKOUT_FUNCTION = "create-evs-checkout-intent"'),
+  'checkout:server-quote-and-test-checkout'
+);
 check(pricing.includes('EVS-TERMS-DRAFT-V0.2') && pricing.includes('status: "draft_not_approved"'), 'terms:draft-version-configured');
 
 const pdfPath = path.join(dist, 'assets/docs/evs-terms-draft-v0.2.pdf');
