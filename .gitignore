@@ -68,12 +68,14 @@ assets/config/uda-public-env.local.js
 supabase/.temp/
 supabase/.branches/
 
-# Cloudflare local state
-.cloudflare/
-.wrangler/
+# Python cache
+__pycache__/
+*.pyc
 
-# Local-only development/backend/admin materials
-/server/
+# Local-only development runtime data (backend/tooling source is tracked)
+server/dev-data/
+# Local share-proxy token — NEVER commit; rotate if exposed
+server/.share-token
 /animation/
 /brand-source/
 /docs/
@@ -85,14 +87,6 @@ public-share-*
 share-page.html
 share-health.json
 NETLIFY_MIGRATION_BASELINE.md
-
-# Backend/sandbox verification scripts are intentionally local-only
-scripts/verify-evs-auth-portal.cjs
-scripts/verify-evs-authenticated-sandbox-flows.cjs
-scripts/verify-evs-full-system.cjs
-scripts/verify-evs-production-readiness.cjs
-scripts/verify-evs-stripe-sandbox-checkout.cjs
-scripts/verify-evs-stripe-sandbox-payment.cjs
 
 # Public draft terms referenced by the booking presentation
 !assets/docs/

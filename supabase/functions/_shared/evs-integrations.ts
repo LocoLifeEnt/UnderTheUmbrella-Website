@@ -2,10 +2,10 @@ type SupabaseClient = any;
 
 export const EVS_CALENDAR_ID =
   Deno.env.get('GOOGLE_CALENDAR_ID') ||
-  'c_9e75bf3b2069b5cb68bce4be625c4b2b95baef1339a9203afb9651b6154c6c1f@group.calendar.google.com';
+  'evs-sandbox-calendar@group.calendar.google.com';
 export const EVS_TIMEZONE = 'America/Chicago';
 export const OWNER_TEST_EMAIL =
-  (Deno.env.get('EVS_EMAIL_TEST_RECIPIENT') || 'charlesallenjr82@gmail.com').toLowerCase();
+  (Deno.env.get('EVS_EMAIL_TEST_RECIPIENT') || 'evs-sandbox-recipient@example.invalid').toLowerCase();
 
 const ALLOWED_SENDERS = new Set([
   'admin@underdaumbrella.com',
