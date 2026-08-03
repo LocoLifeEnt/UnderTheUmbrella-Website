@@ -53,10 +53,19 @@ async function recordEvent(supabase: SupabaseClient, event: Stripe.Event) {
       String(error.message || '')
         .toLowerCase()
         .includes('duplicate'))
-  )
-    return { duplicate: true };
+  ) {
+    // Duplicate delivery. Events that already succeeded (or were deliberately
+    // ignored) stay exactly-once, but a previously failed event is reprocessed
+    // so Stripe's retry can heal the booking/payment state machine.
+    const { data: existing } = await supabase
+      .from('stripe_events')
+      .select('processing_status')
+      .eq('stripe_event_id', event.id)
+      .maybeSingle();
+    return { duplicate: true, retry: existing?.processing_status === 'failed' };
+  }
   if (error) throw error;
-  return { duplicate: false, row: data };
+  return { duplicate: false, retry: false, row: data };
 }
 async function markEvent(
   supabase: SupabaseClient,
@@ -610,12 +619,288 @@ async function processSubscriptionEvent(
   );
   return 'processed';
 }
+async function cancelPaymentIntent(supabase: SupabaseClient, intent: Stripe.PaymentIntent) {
+  const payment = await fetchPaymentByIntent(supabase, intent.id);
+  const bundle = await fetchPaymentBundle(supabase, payment);
+  const now = new Date().toISOString();
+  await supabase
+    .from('evs_payments')
+    .update({
+      status: 'cancelled',
+      metadata: {
+        ...(bundle.payment.metadata || {}),
+        stripe_status: intent.status,
+        cancelled_by: 'stripe-webhook',
+        cancelled_at: now
+      }
+    })
+    .eq('id', bundle.payment.id);
+  await supabase
+    .from('evs_orders')
+    .update({
+      status: 'cancelled',
+      metadata: {
+        ...(bundle.order.metadata || {}),
+        stripe_payment_intent_id: intent.id,
+        cancelled_by: 'stripe-webhook',
+        cancelled_at: now
+      }
+    })
+    .eq('id', bundle.order.id);
+  await supabase
+    .from('evs_bookings')
+    .update({
+      status: 'cancelled',
+      payment_status: 'failed',
+      metadata: {
+        ...(bundle.booking.metadata || {}),
+        stripe_payment_intent_id: intent.id,
+        payment_cancelled_at: now
+      }
+    })
+    .eq('id', bundle.booking.id);
+  await supabase
+    .from('evs_projects')
+    .update({
+      status: 'cancelled',
+      payment_status: 'failed',
+      metadata: {
+        ...(bundle.project.metadata || {}),
+        stripe_payment_intent_id: intent.id,
+        payment_cancelled_at: now
+      }
+    })
+    .eq('id', bundle.project.id);
+  await supabase
+    .from('evs_booking_holds')
+    .update({ status: 'released' })
+    .eq('booking_id', bundle.booking.id)
+    .in('status', ['active', 'conflict']);
+  await supabase
+    .from('evs_guest_access_links')
+    .update({ status: 'revoked', revoked_at: now })
+    .eq('project_id', bundle.project.id)
+    .eq('status', 'pending');
+  await insertEventAndOutbox(
+    supabase,
+    'evs.payment.cancelled',
+    'evs_project',
+    bundle.project.id,
+    {
+      payment_intent_id: intent.id,
+      payment_id: bundle.payment.id,
+      order_id: bundle.order.id,
+      booking_id: bundle.booking.id
+    },
+    []
+  );
+  return 'processed';
+}
+async function processRefundedCharge(supabase: SupabaseClient, charge: Stripe.Charge) {
+  const paymentIntentId =
+    typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id;
+  let payment: any = null;
+  const { data: byCharge, error: chargeLookupError } = await supabase
+    .from('evs_payments')
+    .select('*')
+    .eq('provider_charge_id', charge.id)
+    .maybeSingle();
+  if (chargeLookupError) throw new Error(`Refund payment lookup failed: ${chargeLookupError.message}`);
+  payment = byCharge;
+  if (!payment && paymentIntentId) {
+    const { data: byIntent, error: intentLookupError } = await supabase
+      .from('evs_payments')
+      .select('*')
+      .eq('provider_payment_intent_id', paymentIntentId)
+      .maybeSingle();
+    if (intentLookupError) throw new Error(`Refund payment lookup failed: ${intentLookupError.message}`);
+    payment = byIntent;
+  }
+  if (!payment) {
+    await insertEventAndOutbox(
+      supabase,
+      'stripe.charge.refunded',
+      'stripe_event',
+      null,
+      { charge_id: charge.id, payment_intent_id: paymentIntentId || null, unmatched: true },
+      []
+    );
+    return 'ignored';
+  }
+  const bundle = await fetchPaymentBundle(supabase, payment);
+  const now = new Date().toISOString();
+  const amountRefunded = Number(charge.amount_refunded || 0);
+  const fullyRefunded = Boolean(charge.refunded) || amountRefunded >= Number(bundle.payment.amount_cents || 0);
+  const refundMetadata = {
+    stripe_charge_id: charge.id,
+    stripe_refund_amount_cents: amountRefunded,
+    fully_refunded: fullyRefunded,
+    refunded_by: 'stripe-webhook',
+    refunded_at: now
+  };
+  await supabase
+    .from('evs_payments')
+    .update({
+      status: fullyRefunded ? 'refunded' : bundle.payment.status,
+      metadata: { ...(bundle.payment.metadata || {}), ...refundMetadata }
+    })
+    .eq('id', bundle.payment.id);
+  await supabase
+    .from('evs_orders')
+    .update({
+      status: fullyRefunded ? 'refunded' : bundle.order.status,
+      metadata: { ...(bundle.order.metadata || {}), ...refundMetadata }
+    })
+    .eq('id', bundle.order.id);
+  await supabase
+    .from('evs_bookings')
+    .update({
+      status: fullyRefunded ? 'cancelled' : bundle.booking.status,
+      payment_status: fullyRefunded ? 'refunded' : 'partial',
+      metadata: { ...(bundle.booking.metadata || {}), ...refundMetadata }
+    })
+    .eq('id', bundle.booking.id);
+  await supabase
+    .from('evs_projects')
+    .update({
+      status: fullyRefunded ? 'cancelled' : bundle.project.status,
+      payment_status: fullyRefunded ? 'refunded' : 'partial',
+      metadata: { ...(bundle.project.metadata || {}), ...refundMetadata }
+    })
+    .eq('id', bundle.project.id);
+  if (fullyRefunded) {
+    await supabase
+      .from('evs_booking_holds')
+      .update({ status: 'released' })
+      .eq('booking_id', bundle.booking.id)
+      .in('status', ['active', 'confirmed', 'conflict']);
+    await supabase
+      .from('evs_guest_access_links')
+      .update({ status: 'revoked', revoked_at: now })
+      .eq('project_id', bundle.project.id)
+      .eq('status', 'active');
+  }
+  await insertEventAndOutbox(
+    supabase,
+    fullyRefunded ? 'evs.payment.refunded' : 'evs.payment.partially_refunded',
+    'evs_project',
+    bundle.project.id,
+    {
+      charge_id: charge.id,
+      payment_intent_id: paymentIntentId || bundle.payment.provider_payment_intent_id,
+      payment_id: bundle.payment.id,
+      order_id: bundle.order.id,
+      booking_id: bundle.booking.id,
+      amount_refunded_cents: amountRefunded,
+      fully_refunded: fullyRefunded
+    },
+    []
+  );
+  const { data: existingMessage } = await supabase
+    .from('evs_messages')
+    .select('id')
+    .eq('project_id', bundle.project.id)
+    .eq('subject', 'Payment refunded')
+    .maybeSingle();
+  if (fullyRefunded && !existingMessage) {
+    await supabase.from('evs_messages').insert({
+      project_id: bundle.project.id,
+      customer_id: bundle.payment.customer_id,
+      sender_type: 'system',
+      customer_safe: true,
+      subject: 'Payment refunded',
+      body: 'The sandbox payment was refunded and the booking was cancelled. No further balance is due.',
+      status: 'visible'
+    });
+  }
+  return 'processed';
+}
+async function processDisputeEvent(
+  supabase: SupabaseClient,
+  dispute: Stripe.Dispute,
+  eventType: string
+) {
+  const chargeId = typeof dispute.charge === 'string' ? dispute.charge : dispute.charge?.id;
+  const paymentIntentId =
+    typeof dispute.payment_intent === 'string' ? dispute.payment_intent : dispute.payment_intent?.id;
+  let payment: any = null;
+  if (chargeId) {
+    const { data } = await supabase
+      .from('evs_payments')
+      .select('*')
+      .eq('provider_charge_id', chargeId)
+      .maybeSingle();
+    payment = data;
+  }
+  if (!payment && paymentIntentId) {
+    const { data } = await supabase
+      .from('evs_payments')
+      .select('*')
+      .eq('provider_payment_intent_id', paymentIntentId)
+      .maybeSingle();
+    payment = data;
+  }
+  if (!payment) {
+    await insertEventAndOutbox(
+      supabase,
+      `stripe.${eventType}`,
+      'stripe_event',
+      null,
+      { dispute_id: dispute.id, charge_id: chargeId || null, unmatched: true },
+      []
+    );
+    return 'ignored';
+  }
+  const bundle = await fetchPaymentBundle(supabase, payment);
+  const disputeStatus = eventType === 'charge.dispute.closed' ? String(dispute.status || 'closed') : 'open';
+  const lost = eventType === 'charge.dispute.closed' && dispute.status === 'lost';
+  await supabase
+    .from('evs_payments')
+    .update({
+      status: lost ? 'disputed' : bundle.payment.status,
+      metadata: {
+        ...(bundle.payment.metadata || {}),
+        stripe_dispute_id: dispute.id,
+        stripe_dispute_status: dispute.status,
+        dispute_updated_by: 'stripe-webhook',
+        dispute_updated_at: new Date().toISOString()
+      }
+    })
+    .eq('id', bundle.payment.id);
+  if (lost) {
+    await supabase.from('evs_orders').update({ status: 'disputed' }).eq('id', bundle.order.id);
+    await supabase
+      .from('evs_bookings')
+      .update({ payment_status: 'disputed' })
+      .eq('id', bundle.booking.id);
+    await supabase
+      .from('evs_projects')
+      .update({ payment_status: 'disputed' })
+      .eq('id', bundle.project.id);
+  }
+  await insertEventAndOutbox(
+    supabase,
+    `stripe.${eventType}`,
+    'evs_project',
+    bundle.project.id,
+    {
+      dispute_id: dispute.id,
+      charge_id: chargeId || null,
+      payment_id: bundle.payment.id,
+      dispute_status: disputeStatus
+    },
+    []
+  );
+  return 'processed';
+}
 async function processEvent(supabase: SupabaseClient, stripe: Stripe, event: Stripe.Event) {
   switch (event.type) {
     case 'payment_intent.succeeded':
       return await processSucceededPaymentIntent(supabase, event.data.object as Stripe.PaymentIntent);
     case 'payment_intent.payment_failed':
       return await failPaymentIntent(supabase, event.data.object as Stripe.PaymentIntent);
+    case 'payment_intent.canceled':
+      return await cancelPaymentIntent(supabase, event.data.object as Stripe.PaymentIntent);
     case 'invoice.paid':
       return await processPaidInvoice(supabase, stripe, event.data.object as Stripe.Invoice);
     case 'invoice.payment_failed':
@@ -625,18 +910,11 @@ async function processEvent(supabase: SupabaseClient, stripe: Stripe, event: Str
     case 'customer.subscription.deleted':
       return await processSubscriptionEvent(supabase, event.data.object as Stripe.Subscription, event.type);
     case 'charge.refunded':
+      return await processRefundedCharge(supabase, event.data.object as Stripe.Charge);
     case 'charge.dispute.created':
     case 'charge.dispute.updated':
     case 'charge.dispute.closed':
-      await insertEventAndOutbox(
-        supabase,
-        `stripe.${event.type}`,
-        'stripe_event',
-        null,
-        { stripe_event_id: event.id },
-        []
-      );
-      return 'processed';
+      return await processDisputeEvent(supabase, event.data.object as Stripe.Dispute, event.type);
     default:
       return 'ignored';
   }
@@ -675,7 +953,8 @@ Deno.serve(async (request) => {
   try {
     if (event.livemode) throw new Error('Live Stripe events are refused by sandbox webhook.');
     const record = await recordEvent(supabase, event);
-    if (record.duplicate) return jsonResponse({ status: 'duplicate_ignored', eventId: event.id });
+    if (record.duplicate && !record.retry)
+      return jsonResponse({ status: 'duplicate_ignored', eventId: event.id });
     const status = await processEvent(supabase, stripe, event);
     await markEvent(supabase, event.id, status as 'processed' | 'ignored');
     const emailOutbox = await processPendingEmailJobs(supabase, 10).catch((error) => ({ error: error.message }));

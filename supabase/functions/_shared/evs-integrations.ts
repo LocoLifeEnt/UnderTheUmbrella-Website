@@ -11,6 +11,7 @@ const ALLOWED_SENDERS = new Set([
   'admin@underdaumbrella.com',
   'booking@underdaumbrella.com',
   'evs@underdaumbrella.com',
+  'projects@underdaumbrella.com',
   'receipts@underdaumbrella.com',
   'support@underdaumbrella.com',
   'legal@underdaumbrella.com'
