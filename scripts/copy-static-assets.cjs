@@ -10,6 +10,8 @@ const copies = [
 ];
 const localOnlyOutput = [
   'assets/admin-production.js',
+  'assets/docs/evs-terms-draft-v0.2.pdf',
+  'assets/docs/evs-terms-placeholder-v0.1.pdf',
   'pages/admin.html',
   'pages/customer-preview.html',
   'pages/email-preview.html'

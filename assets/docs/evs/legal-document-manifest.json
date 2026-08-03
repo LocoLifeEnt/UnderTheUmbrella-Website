@@ -1,0 +1,61 @@
+{
+  "effective_date": "2026-08-02",
+  "publication_scope": "customer-facing staging preview",
+  "documents": [
+    {
+      "file": "01_EVS_General_Terms_of_Service.pdf",
+      "sha256": "3260e56c467fe60b09b287786abce3bfb73f924dad381dee640912ec774ba4e6",
+      "bytes": 101534
+    },
+    {
+      "file": "02_EVS_Photography_Agreement.pdf",
+      "sha256": "74cf23d29ba8df92fb14a9744ec22e73ae5701e4660cb9bf870e1cf21426169a",
+      "bytes": 63074
+    },
+    {
+      "file": "03_EVS_Event_Photography_Agreement.pdf",
+      "sha256": "a86a140a435578d436580c42dda6749600008c626824bd5b80411d62ecba0b95",
+      "bytes": 55037
+    },
+    {
+      "file": "04_EVS_Videography_Agreement.pdf",
+      "sha256": "dbe873723af28c8ec2c86ca1d92401e9ee711c4df3f0cb4043c29bc7b0885a18",
+      "bytes": 55560
+    },
+    {
+      "file": "05_EVS_Graphic_Design_and_Photo_Editing_Agreement.pdf",
+      "sha256": "9e6c8a3a9e31e9c5a13217f701a069955d37d2163473dd175256ac0b02a448a0",
+      "bytes": 57143
+    },
+    {
+      "file": "06_EVS_Custom_Artwork_Agreement.pdf",
+      "sha256": "1e4275e745e84a7419bcda568573b1325be07e9a8b58bc8547f5554d15a62e82",
+      "bytes": 52878
+    },
+    {
+      "file": "07_EVS_Print_and_Specialty_Production_Agreement.pdf",
+      "sha256": "12e67ec2cf6e3cf7b92232f16567b86a8ea1b8fccd9482344505b8ce876f5da0",
+      "bytes": 55095
+    },
+    {
+      "file": "08_EVS_Web_Design_and_Digital_Services_Agreement.pdf",
+      "sha256": "4505c398bfbc266f436fcdc4920570e35d3f72f6a100071fe20e7be218cf63dd",
+      "bytes": 55541
+    },
+    {
+      "file": "09_EVS_Commercial_Use_License_Addendum.pdf",
+      "sha256": "004a9ceacebef985ff5870c9fd3797369c311887c94403601311b81c27ac1c62",
+      "bytes": 50545
+    },
+    {
+      "file": "10_EVS_Model_and_Property_Release.pdf",
+      "sha256": "8b8b208265a3707a11d8074264b30300ca2781c48aee7e3f35bfa19d30da25f2",
+      "bytes": 51369
+    },
+    {
+      "file": "11_EVS_Privacy_Policy.pdf",
+      "sha256": "bfffa3456b4b47bb682f82204fe10487ff1185f6a898cc230b461f00c5e620e2",
+      "bytes": 62896
+    }
+  ]
+}

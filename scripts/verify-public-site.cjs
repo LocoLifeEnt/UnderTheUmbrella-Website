@@ -6,7 +6,11 @@ const chromePath = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const port = 9337;
 const verificationDir = path.join(__dirname, "..", "verification");
 const userDataDir = path.join(verificationDir, "chrome-profile");
-const baseUrl = process.env.BASE_URL || "http://127.0.0.1:4173/";
+const baseUrl = `${(
+  process.env.EVS_PREVIEW_URL ||
+  process.env.BASE_URL ||
+  "http://127.0.0.1:4173"
+).replace(/\/+$/, "")}/`;
 
 const EVS_TREE = {
   label: "EVS",
@@ -648,32 +652,38 @@ async function main() {
         );
       });
 
-    await clickSelector(cdp, '[data-destination="evs"]');
-    assertPathState(
-      await getPathState(cdp),
-      ["Photography", "Videography", "Graphic Design"],
-      "EVS root",
+    const evsHref = await evaluate(
+      cdp,
+      `document.querySelector('[data-destination="evs"]')?.getAttribute('href') || ''`,
+    );
+    assert(
+      evsHref === "pages/evs.html",
+      `Homepage EVS destination must link to pages/evs.html; received ${evsHref}`,
     );
 
-    const visitedPaths = ["EVS"];
-    await verifyNode(cdp, EVS_TREE, ["EVS"], visitedPaths);
-
-    await clickSelector(cdp, "[data-path-home]");
-    const afterRootHome = await getHomepageState(cdp);
-    assertHomepage(afterRootHome, "Home from EVS root");
-
+    const evsLoad = cdp.waitForEvent("Page.loadEventFired");
     await clickSelector(cdp, '[data-destination="evs"]');
-    await clickChoice(cdp, "Photography");
-    await clickChoice(cdp, "Portraits");
-    await clickChoice(cdp, "Solo");
-    assertPathState(
-      await getPathState(cdp),
-      [],
-      "EVS > Photography > Portraits > Solo",
+    await evsLoad;
+    await delay(2500);
+    const evsPage = await evaluate(
+      cdp,
+      `(() => {
+        const root = document.querySelector('[data-evs-catalog-builder]');
+        const legal = document.querySelector('a[href="evs-legal.html"]');
+        return {
+          path: location.pathname,
+          title: document.title,
+          hasCatalogBuilder: Boolean(root),
+          hasLiveStatus: Boolean(root?.querySelector('[aria-live]')),
+          hasLegalLink: Boolean(legal),
+          legalLabel: legal?.textContent?.trim() || '',
+        };
+      })()`,
     );
-    await clickSelector(cdp, "[data-path-home]");
-    const afterNestedHome = await getHomepageState(cdp);
-    assertHomepage(afterNestedHome, "Home from nested Solo leaf");
+    assert(evsPage.path.endsWith("/pages/evs.html"), `EVS link navigated to ${evsPage.path}`);
+    assert(evsPage.hasCatalogBuilder, "EVS catalog builder root is missing");
+    assert(evsPage.hasLiveStatus, "EVS catalog builder lacks an accessible live status region");
+    assert(evsPage.hasLegalLink, "EVS booking terms link is missing");
 
     if (cdp.errors.length)
       throw new Error(
@@ -682,15 +692,7 @@ async function main() {
 
     const report = {
       homepage,
-      afterRootHome,
-      afterNestedHome,
-      evsPath: {
-        rootChoices: EVS_TREE.children.map((child) => child.label),
-        visitedPaths,
-        leafCount: visitedPaths.filter(
-          (trail) => trail.split(" > ").length === 4,
-        ).length,
-      },
+      evsPage,
       browserErrors: cdp.errors,
       screenshots: [path.join(verificationDir, "homepage-desktop.png")],
     };

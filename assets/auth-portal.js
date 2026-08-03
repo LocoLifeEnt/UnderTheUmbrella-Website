@@ -86,23 +86,28 @@
           <a class="offer-button primary" href="portal.html">Open Customer Portal</a>
         </article>
         <section class="auth-grid">
-          <form class="auth-card" data-auth-login>
-            <h2>Log In</h2>
-            <label class="builder-field"><span>Email</span><input name="identity" type="email" autocomplete="email" placeholder="email@example.com" required /></label>
-            <label class="builder-field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required /></label>
-            <button class="offer-button primary" type="submit">Log In</button>
-            ${returningToCheckout ? `<p class="builder-help">After login, you’ll return to the saved EVS checkout instead of the homepage.</p>` : ""}
-          </form>
-          <form class="auth-card" data-auth-signup>
-            <h2>Sign Up</h2>
-            <label class="builder-field"><span>Required email address</span><input name="email" type="email" autocomplete="email" required /></label>
-            <label class="builder-field"><span>Optional username</span><input name="username" autocomplete="username" /></label>
-            <label class="builder-field"><span>Password</span><input name="password" type="password" autocomplete="new-password" required /></label>
-            <label class="builder-field"><span>Confirm password</span><input name="confirmPassword" type="password" autocomplete="new-password" required /></label>
-            <label class="addon-choice"><input type="checkbox" data-marketing-opt-in name="marketingOptIn" value="1" /> <span>Optional marketing emails. Required service emails remain separate.</span></label>
-            <button class="offer-button primary" type="submit">Create Account</button>
-            <p class="builder-help">Email verification is required before login.${offer === "free-portal-intro-5" ? " The Free Customer Portal has no recurring charge." : ""}</p>
-          </form>
+          <article class="auth-card auth-card--combined" data-auth-combined>
+            <div class="auth-combined-heading"><p class="assistant-panel-kicker">Account access</p><h2>Log In or Sign Up</h2></div>
+            <div class="auth-entry-grid">
+              <form class="auth-pane" data-auth-login>
+                <h3>Log In</h3>
+                <label class="builder-field"><span>Email</span><input name="identity" type="email" autocomplete="email" placeholder="email@example.com" required /></label>
+                <label class="builder-field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required /></label>
+                <button class="offer-button primary" type="submit">Log In</button>
+                ${returningToCheckout ? `<p class="builder-help">After login, you’ll return to the saved EVS checkout instead of the homepage.</p>` : ""}
+              </form>
+              <form class="auth-pane" data-auth-signup>
+                <h3>Sign Up</h3>
+                <label class="builder-field"><span>Required email address</span><input name="email" type="email" autocomplete="email" required /></label>
+                <label class="builder-field"><span>Optional username</span><input name="username" autocomplete="username" /></label>
+                <label class="builder-field"><span>Password</span><input name="password" type="password" autocomplete="new-password" required /></label>
+                <label class="builder-field"><span>Confirm password</span><input name="confirmPassword" type="password" autocomplete="new-password" required /></label>
+                <label class="addon-choice"><input type="checkbox" data-marketing-opt-in name="marketingOptIn" value="1" /> <span>Optional marketing emails. Required service emails remain separate.</span></label>
+                <button class="offer-button primary" type="submit">Create Account</button>
+                <p class="builder-help">Email verification is required before login.${offer === "free-portal-intro-5" ? " The Free Customer Portal has no recurring charge." : ""}</p>
+              </form>
+            </div>
+          </article>
           <form class="auth-card" data-auth-verify ${productionMode ? "hidden" : ""}>
             <h2>Verify Email</h2>
             <label class="builder-field"><span>Development verification token</span><input name="token" autocomplete="one-time-code" /></label>

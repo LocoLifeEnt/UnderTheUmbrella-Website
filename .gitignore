@@ -64,6 +64,10 @@ Thumbs.db
 assets/config/uda-public-env.local.js
 
 # Deployment provider local state
+# Supabase project-link/cache state (migrations and functions remain tracked)
+supabase/.temp/
+supabase/.branches/
+
 # Cloudflare local state
 .cloudflare/
 .wrangler/

@@ -432,11 +432,9 @@ function initEVSPathNavigation() {
       return;
     }
 
-    const evsCard = target.closest('[data-destination="evs"]');
-    if (evsCard && evsCard instanceof HTMLAnchorElement) {
-      event.preventDefault();
-      renderEVSPath([]);
-    }
+    // EVS now follows its href to the catalog-driven preview page. Keeping this
+    // as normal link navigation avoids activating the retired browser-priced
+    // prototype that used the static EVS_TREE above.
   });
 }
 

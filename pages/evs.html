@@ -3,35 +3,41 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Eye Vision Studioz — Under the Umbrella</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='black' d='M8 30Q32 4 56 30H8zM30 30h4v24h-4zM24 54h18v4H24z'/%3E%3C/svg%3E" />
+  <meta name="description" content="Preview Eye Vision Studioz services from the authoritative EVS launch catalog and request a server-calculated quote." />
+  <title>EVS Services & Pricing — Under Da Umbrella</title>
   <script src="../assets/theme-init.js"></script>
   <link rel="stylesheet" href="../assets/styles.css" />
+  <link rel="stylesheet" href="../assets/evs-booking-builder.css" />
 </head>
-<body class="placeholder-page" data-company="evs">
-  <a class="skip-link" href="#placeholder-root">Skip to content</a>
+<body class="evs-catalog-page" data-page="evs-catalog">
+  <a class="skip-link" href="#evs-catalog-builder">Skip to EVS catalog</a>
 
-  <header class="site-header" aria-label="Prototype header">
+  <header class="site-header" aria-label="Under Da Umbrella header">
     <a class="site-brand-link" href="../index.html" aria-label="Under Da Umbrella — Home">
       <span class="brand-logo-mark site-brand-mark" aria-hidden="true"></span>
     </a>
     <button class="assistant-entry" type="button" data-assistant-open aria-haspopup="dialog" aria-controls="site-assistant-panel">
       <span class="assistant-spark" aria-hidden="true"></span>
-      <span class="assistant-entry-text">Ask Under the Umbrella...</span>
+      <span class="assistant-entry-text">Ask Under Da Umbrella…</span>
     </button>
-
-    <a class="login-link" href="auth.html" data-login-link>Log In</a>
-
+    <a class="login-link" href="auth.html" data-login-link>Account</a>
     <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false">
       <span class="toggle-orb" aria-hidden="true"></span>
       <span class="toggle-copy" data-theme-label>Dark</span>
     </button>
   </header>
 
-  <main id="placeholder-root" class="placeholder-root" data-placeholder-root></main>
+  <main id="evs-catalog-builder" class="evs-catalog-root" data-evs-catalog-builder aria-busy="true"></main>
+
+  <footer class="evs-catalog-footer">
+    <a href="evs-legal.html">EVS terms, policies, and customer agreements</a>
+  </footer>
 
   <script src="../assets/config/site-assistant-knowledge.js" defer></script>
+  <script src="../assets/config/uda-public-env.local.js" defer></script>
+  <script src="../assets/config/uda-api.config.js" defer></script>
+  <script src="../assets/uda-api-client.js" defer></script>
   <script src="../assets/site-assistant.js" defer></script>
-  <script src="../assets/placeholder.js" defer></script>
+  <script src="../assets/evs-booking-builder.js" defer></script>
 </body>
 </html>

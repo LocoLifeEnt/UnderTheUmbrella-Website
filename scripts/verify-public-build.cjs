@@ -62,8 +62,8 @@ check(membership.includes('10%') && membership.includes('15%') && membership.inc
 check(runtime.includes('publicCommerceReady = false') && runtime.includes('mode !== "production" && !checkoutMissing'), 'runtime:public-checkout-disabled');
 check(runtime.includes('stripeMode !== "test"'), 'runtime:test-stripe-gate');
 check(availability.includes(': "unavailable"') && availability.includes('if (!isLocalHost) return activeMode'), 'availability:no-public-mock');
-check(checkout.includes('!state.termsAccepted || !state.termsAcceptedAt'), 'checkout:explicit-terms-gate');
-check(checkout.includes('acceptedAt: state.termsAcceptedAt'), 'checkout:versioned-acceptance-payload');
+check(checkout.includes('owner review required') && checkout.includes('checkout is not enabled on this page'), 'checkout:owner-gated-preview');
+check(checkout.includes('evs-catalog-quote') && !checkout.includes('createCheckoutIntent'), 'checkout:server-quote-only');
 check(pricing.includes('EVS-TERMS-DRAFT-V0.2') && pricing.includes('status: "draft_not_approved"'), 'terms:draft-version-configured');
 
 const pdfPath = path.join(dist, 'assets/docs/evs-terms-draft-v0.2.pdf');

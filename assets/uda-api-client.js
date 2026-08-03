@@ -117,7 +117,7 @@
     if (data.access_token) setSession(data);
     return data;
   }
-  async function functionRequest(functionName, body = {}) {
+  async function functionRequest(functionName, body = {}, options = {}) {
     if (!config.functionsBase)
       throw connectionError("Supabase Functions base URL is not configured.");
     let response;
@@ -131,6 +131,7 @@
             true,
           ),
           body: JSON.stringify(body),
+          signal: options.signal,
         },
       );
     } catch (error) {

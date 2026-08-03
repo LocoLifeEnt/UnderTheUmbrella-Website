@@ -12,27 +12,78 @@
     const onPage = window.location.pathname.includes("/pages/");
     const root = onPage ? "../" : "";
     const links = [
-      ["Book Now", `${root}index.html?book=evs`, "book"],
+      ["Book Now", `${root}pages/evs.html`, "evs.html"],
       ["Dashboard", `${root}pages/portal.html`, "portal.html"],
       ["Store", `${root}pages/store.html`, "store.html"],
       ["Membership", `${root}pages/membership.html`, "membership.html"],
       ["Log In / Account", `${root}pages/auth.html`, "auth.html"],
     ];
     const pathName = window.location.pathname.split("/").pop() || "index.html";
+    const linkMarkup = (className) => links.map(([label, href, key]) => {
+      const current = pathName === key;
+      return `<a class="${className}" href="${href}"${current ? ' aria-current="page"' : ""}>${label}</a>`;
+    }).join("");
     const nav = document.createElement("nav");
     nav.className = "primary-nav";
     nav.dataset.primaryNav = "";
     nav.setAttribute("aria-label", "Primary navigation");
-    nav.innerHTML = links.map(([label, href, key]) => {
-      const current = key === "book"
-        ? pathName === "index.html" && new URLSearchParams(window.location.search).get("book") === "evs"
-        : pathName === key;
-      return `<a class="primary-nav-link" href="${href}"${current ? ' aria-current="page"' : ""}>${label}</a>`;
-    }).join("");
+    nav.innerHTML = linkMarkup("primary-nav-link");
 
     const header = document.querySelector(".site-header");
     if (header) header.insertAdjacentElement("afterend", nav);
     else document.body.prepend(nav);
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "nav-drawer-toggle";
+    toggle.dataset.navDrawerToggle = "";
+    toggle.setAttribute("aria-controls", "site-nav-drawer");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-label", "Open navigation menu");
+    toggle.innerHTML = '<span aria-hidden="true"></span><span aria-hidden="true"></span><span class="nav-drawer-toggle-label">Menu</span>';
+    if (header) header.append(toggle);
+
+    const backdrop = document.createElement("button");
+    backdrop.type = "button";
+    backdrop.className = "nav-drawer-backdrop";
+    backdrop.dataset.navDrawerClose = "";
+    backdrop.setAttribute("aria-label", "Close navigation menu");
+    backdrop.hidden = true;
+
+    const drawer = document.createElement("aside");
+    drawer.id = "site-nav-drawer";
+    drawer.className = "nav-drawer";
+    drawer.dataset.navDrawer = "";
+    drawer.setAttribute("aria-label", "Site navigation drawer");
+    drawer.hidden = true;
+    drawer.innerHTML = `
+      <div class="nav-drawer-heading">
+        <a class="nav-drawer-brand" href="${root}index.html" aria-label="Under Da Umbrella — Home">
+          <span class="brand-logo-mark" aria-hidden="true"></span>
+          <strong>Under Da Umbrella</strong>
+        </a>
+        <button class="nav-drawer-close" type="button" data-nav-drawer-close aria-label="Close navigation menu">×</button>
+      </div>
+      <nav class="nav-drawer-links" aria-label="Mobile primary navigation">${linkMarkup("nav-drawer-link")}</nav>`;
+    document.body.append(backdrop, drawer);
+
+    const setDrawerOpen = (open) => {
+      drawer.hidden = !open;
+      backdrop.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", open ? "Close navigation menu" : "Open navigation menu");
+      document.body.classList.toggle("nav-drawer-open", open);
+      if (open) drawer.querySelector("[data-nav-drawer-close]")?.focus();
+      else toggle.focus();
+    };
+    toggle.addEventListener("click", () => setDrawerOpen(toggle.getAttribute("aria-expanded") !== "true"));
+    backdrop.addEventListener("click", () => setDrawerOpen(false));
+    drawer.addEventListener("click", (event) => {
+      if (event.target.closest("[data-nav-drawer-close], a")) setDrawerOpen(false);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") setDrawerOpen(false);
+    });
     document.body.classList.add("has-primary-nav");
   }
 
