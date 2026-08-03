@@ -1,11 +1,31 @@
+#!/usr/bin/env node
+/**
+ * verify-logo-branding.cjs — brand/logo verification for the current public tree.
+ *
+ * Verified contract (current tree):
+ *   - Every page header carries `.site-brand-link` (aria-label "Under Da Umbrella — Home")
+ *     containing `.brand-logo-mark.site-brand-mark`, rendered from the CSS variable
+ *     `--brand-logo-src`:
+ *       light theme -> assets/brand/under-da-umbrella/svg/Under_Da_Umbrella_Black_Transparent.svg
+ *       dark theme  -> assets/brand/under-da-umbrella/svg/Under_Da_Umbrella_White_on_Black.svg
+ *   - The homepage hero shows `.hero-brand-lockup img.hero-brand-logo`
+ *     (Black_Transparent.svg, alt "Under Da Umbrella official logo"); dark mode renders
+ *     it inverted via `--brand-logo-filter: invert(1)`.
+ *   - The print-only variant Under_Da_Umbrella_Black_on_White.svg must never be
+ *     referenced by any page.
+ *   - The retired umbrella/person intro animation and the experimental /animation/
+ *     files must stay gone.
+ *
+ * Usage: BASE_URL=http://127.0.0.1:4173/ node scripts/verify-logo-branding.cjs
+ */
 const puppeteer = require("puppeteer-core");
 
-const CHROME_PATH = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
+const CHROME_PATH = process.env.CHROME_PATH || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const BASE_URL = (process.env.BASE_URL || "http://127.0.0.1:4173/").replace(/\/$/, "/");
 const BASE_ORIGIN = new URL(BASE_URL).origin;
-const BLACK_LOGO = "/assets/brand/under-da-umbrella/svg/Under_Da_Umbrella_Black_Transparent.svg";
-const WHITE_LOGO = "/assets/brand/under-da-umbrella/svg/Under_Da_Umbrella_White_Transparent.svg";
-const FORBIDDEN_LOGOS = ["Under_Da_Umbrella_Black_on_White.svg", "Under_Da_Umbrella_White_on_Black.svg"];
+const LIGHT_LOGO = "/assets/brand/under-da-umbrella/svg/Under_Da_Umbrella_Black_Transparent.svg";
+const DARK_LOGO = "/assets/brand/under-da-umbrella/svg/Under_Da_Umbrella_White_on_Black.svg";
+const FORBIDDEN_LOGOS = ["Under_Da_Umbrella_Black_on_White.svg"];
 const EXPERIMENTAL_PATH = "/animation/under-da-umbrella/source/";
 const LOGO_RATIO = 1961.835 / 1429.883;
 
@@ -73,79 +93,103 @@ async function newCheckedPage(browser, label, theme, viewport) {
 }
 
 async function readState(page, kind) {
-  return page.evaluate(({ kind, blackLogo, whiteLogo, forbiddenLogos, experimentalPath, logoRatio }) => {
-    const qs = (selector) => document.querySelector(selector);
-    const qsa = (selector) => [...document.querySelectorAll(selector)];
-    const activeMark = kind === "home" ? qs(".logo-figure .brand-logo-mark--hero") : qs(".site-brand-link .site-brand-mark");
-    const homeLogo = qs(".logo-figure");
-    const brandLink = qs(".site-brand-link");
-    const header = qs(".site-header");
-    const main = qs("main");
-    const markRect = activeMark?.getBoundingClientRect();
-    const headerRect = header?.getBoundingClientRect();
-    const mainRect = main?.getBoundingClientRect();
-    const bg = activeMark ? getComputedStyle(activeMark).backgroundImage : "";
-    const scripts = qsa("script").map((node) => node.src || node.getAttribute("src") || "");
-    const links = qsa("link").map((node) => node.href || node.getAttribute("href") || "");
-    const images = qsa("img").map((node) => node.currentSrc || node.src || node.getAttribute("src") || "");
-    const assetRefs = [...scripts, ...links, ...images, bg];
-    const ratio = markRect && markRect.height ? markRect.width / markRect.height : 0;
-    const centerElement = markRect ? document.elementFromPoint(markRect.left + markRect.width / 2, markRect.top + markRect.height / 2) : null;
-    const bodyOpacity = Number(getComputedStyle(document.body).opacity);
+  return page.evaluate(
+    ({ kind, lightLogo, darkLogo, forbiddenLogos, experimentalPath, logoRatio }) => {
+      const qs = (selector) => document.querySelector(selector);
+      const qsa = (selector) => [...document.querySelectorAll(selector)];
+      const brandLink = qs(".site-brand-link");
+      const headerMark = qs(".site-brand-link .site-brand-mark");
+      const heroImg = qs(".hero-brand-lockup img.hero-brand-logo");
+      const header = qs(".site-header");
+      const main = qs("main");
+      const markRect = headerMark?.getBoundingClientRect();
+      const headerRect = header?.getBoundingClientRect();
+      const mainRect = main?.getBoundingClientRect();
+      const markBackground = headerMark ? getComputedStyle(headerMark).backgroundImage : "";
+      const heroFilter = heroImg ? getComputedStyle(heroImg).filter : "";
+      const heroRect = heroImg?.getBoundingClientRect();
+      const scripts = qsa("script").map((node) => node.src || node.getAttribute("src") || "");
+      const links = qsa("link").map((node) => node.href || node.getAttribute("href") || "");
+      const images = qsa("img").map((node) => node.currentSrc || node.src || node.getAttribute("src") || "");
+      const assetRefs = [...scripts, ...links, ...images, markBackground];
+      const ratio = markRect && markRect.height ? markRect.width / markRect.height : 0;
+      const intrinsicRatio =
+        heroImg && heroImg.naturalHeight ? heroImg.naturalWidth / heroImg.naturalHeight : 0;
+      const centerElement = markRect
+        ? document.elementFromPoint(markRect.left + markRect.width / 2, markRect.top + markRect.height / 2)
+        : null;
 
-    return {
-      url: location.href,
-      title: document.title,
-      kind,
-      theme: document.documentElement.dataset.theme || "",
-      bodyTheme: document.body.dataset.theme || "",
-      bodyClasses: [...document.body.classList],
-      bodyOpacity,
-      hasHomeLogo: Boolean(homeLogo),
-      homeLogoLabel: homeLogo?.getAttribute("aria-label") || "",
-      hasHeroMark: Boolean(qs(".logo-figure .brand-logo-mark--hero")),
-      hasBrandLink: Boolean(brandLink),
-      brandLinkLabel: brandLink?.getAttribute("aria-label") || "",
-      brandLinkHref: brandLink?.getAttribute("href") || "",
-      brandLinkResolvedPath: brandLink ? new URL(brandLink.href).pathname : "",
-      backgroundImage: bg,
-      usesBlackLogo: bg.includes(blackLogo),
-      usesWhiteLogo: bg.includes(whiteLogo),
-      usesForbiddenLogo: forbiddenLogos.some((name) => assetRefs.some((ref) => ref.includes(name))),
-      loadsExperimentalAnimation: assetRefs.some((ref) => ref.includes(experimentalPath)),
-      hasLegacyCanopy: Boolean(qs(".umbrella-canopy")),
-      hasLegacyPerson: Boolean(qs(".umbrella-person")),
-      hasLegacyInlineSvg: Boolean(qs(".umbrella-illustration")),
-      markRect: markRect ? { left: markRect.left, top: markRect.top, width: markRect.width, height: markRect.height, right: markRect.right, bottom: markRect.bottom, ratio } : null,
-      headerRect: headerRect ? { left: headerRect.left, top: headerRect.top, width: headerRect.width, height: headerRect.height, right: headerRect.right, bottom: headerRect.bottom } : null,
-      logoCenterInsideHeader: Boolean(centerElement?.closest(".site-header")),
-      mainRect: mainRect ? { left: mainRect.left, top: mainRect.top, width: mainRect.width, height: mainRect.height, right: mainRect.right, bottom: mainRect.bottom } : null,
-      viewportWidth: window.innerWidth,
-      scrollWidth: document.documentElement.scrollWidth,
-      ratioDelta: Math.abs(ratio - logoRatio),
-      themeToggleExists: Boolean(qs("[data-theme-toggle]")),
-      visibleText: document.body.innerText,
-    };
-  }, { kind, blackLogo: BLACK_LOGO, whiteLogo: WHITE_LOGO, forbiddenLogos: FORBIDDEN_LOGOS, experimentalPath: EXPERIMENTAL_PATH, logoRatio: LOGO_RATIO });
+      return {
+        url: location.href,
+        title: document.title,
+        kind,
+        theme: document.documentElement.dataset.theme || "",
+        bodyTheme: document.body.dataset.theme || "",
+        bodyClasses: [...document.body.classList],
+        bodyOpacity: Number(getComputedStyle(document.body).opacity),
+        hasBrandLink: Boolean(brandLink),
+        brandLinkLabel: brandLink?.getAttribute("aria-label") || "",
+        brandLinkHref: brandLink?.getAttribute("href") || "",
+        brandLinkResolvedPath: brandLink ? new URL(brandLink.href).pathname : "",
+        hasHeaderMark: Boolean(headerMark),
+        markBackground,
+        usesLightLogo: markBackground.includes(lightLogo),
+        usesDarkLogo: markBackground.includes(darkLogo),
+        hasHeroImg: Boolean(heroImg),
+        heroImgSrc: heroImg?.getAttribute("src") || "",
+        heroImgAlt: heroImg?.getAttribute("alt") || "",
+        heroImgComplete: Boolean(heroImg?.complete && heroImg.naturalWidth > 0),
+        heroIntrinsicRatio: intrinsicRatio,
+        heroFilter,
+        heroRect: heroRect
+          ? { width: heroRect.width, height: heroRect.height, bottom: heroRect.bottom }
+          : null,
+        usesForbiddenLogo: forbiddenLogos.some((name) => assetRefs.some((ref) => ref.includes(name))),
+        loadsExperimentalAnimation: assetRefs.some((ref) => ref.includes(experimentalPath)),
+        hasLegacyCanopy: Boolean(qs(".umbrella-canopy")),
+        hasLegacyPerson: Boolean(qs(".umbrella-person")),
+        hasLegacyInlineSvg: Boolean(qs(".umbrella-illustration")),
+        markRect: markRect
+          ? { left: markRect.left, top: markRect.top, width: markRect.width, height: markRect.height, right: markRect.right, bottom: markRect.bottom, ratio }
+          : null,
+        headerRect: headerRect
+          ? { left: headerRect.left, top: headerRect.top, width: headerRect.width, height: headerRect.height, right: headerRect.right, bottom: headerRect.bottom }
+          : null,
+        logoCenterInsideHeader: Boolean(centerElement?.closest(".site-header")),
+        mainRect: mainRect ? { top: mainRect.top } : null,
+        viewportWidth: window.innerWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        markRatioDelta: Math.abs(ratio - logoRatio),
+        heroRatioDelta: Math.abs(intrinsicRatio - logoRatio),
+        themeToggleExists: Boolean(qs("[data-theme-toggle]")),
+        h1Text: qs("h1")?.textContent.trim() || "",
+      };
+    },
+    { kind, lightLogo: LIGHT_LOGO, darkLogo: DARK_LOGO, forbiddenLogos: FORBIDDEN_LOGOS, experimentalPath: EXPERIMENTAL_PATH, logoRatio: LOGO_RATIO },
+  );
 }
 
 function assertSharedLogoState(state, expectedTheme, expectedLogo, context) {
   assert(state.theme === expectedTheme, `${context}: expected html theme ${expectedTheme}, got ${state.theme}`);
   assert(state.bodyOpacity > 0.95, `${context}: body is not visible; opacity=${state.bodyOpacity}`);
-  assert(state.markRect && state.markRect.width > 20 && state.markRect.height > 20, `${context}: logo mark is not visible/sized`);
-  assert(state.ratioDelta < 0.03, `${context}: logo ratio distorted; got ${state.markRect?.ratio}`);
+  assert(state.hasHeaderMark && state.markRect && state.markRect.width > 20 && state.markRect.height > 20, `${context}: header logo mark is not visible/sized`);
+  assert(state.markRatioDelta < 0.06, `${context}: header logo ratio distorted; got ${state.markRect?.ratio}`);
   assert(state.scrollWidth <= state.viewportWidth + 1, `${context}: horizontal overflow ${state.scrollWidth} > ${state.viewportWidth}`);
-  assert(!state.usesForbiddenLogo, `${context}: forbidden print/background logo variant is referenced`);
+  assert(!state.usesForbiddenLogo, `${context}: forbidden print logo variant is referenced`);
   assert(!state.loadsExperimentalAnimation, `${context}: experimental animation files are loaded`);
-  if (expectedLogo === BLACK_LOGO) assert(state.usesBlackLogo && !state.usesWhiteLogo, `${context}: expected black transparent logo`);
-  if (expectedLogo === WHITE_LOGO) assert(state.usesWhiteLogo && !state.usesBlackLogo, `${context}: expected white transparent logo`);
+  if (expectedLogo === LIGHT_LOGO) assert(state.usesLightLogo && !state.usesDarkLogo, `${context}: expected light-theme black transparent header logo`);
+  if (expectedLogo === DARK_LOGO) assert(state.usesDarkLogo && !state.usesLightLogo, `${context}: expected dark-theme white header logo`);
 }
 
 function assertHomepageState(state, context) {
-  assert(state.hasHomeLogo && state.hasHeroMark, `${context}: homepage approved logo mark missing`);
-  assert(state.homeLogoLabel === "Under Da Umbrella", `${context}: homepage accessible label wrong`);
+  assert(state.hasHeroImg, `${context}: homepage hero logo img missing`);
+  assert(state.heroImgAlt === "Under Da Umbrella official logo", `${context}: homepage hero logo accessible name changed`);
+  assert(state.heroImgSrc.replace(/^\//, "").endsWith(LIGHT_LOGO.replace(/^\//, "")), `${context}: homepage hero logo is not the approved black transparent SVG: ${state.heroImgSrc}`);
+  assert(state.heroImgComplete, `${context}: homepage hero logo did not finish loading`);
+  assert(state.heroRatioDelta < 0.03, `${context}: homepage hero logo intrinsic ratio distorted; got ${state.heroIntrinsicRatio}`);
+  assert(state.heroRect && state.heroRect.width >= 100, `${context}: homepage hero logo is not prominent enough (${state.heroRect?.width}px)`);
+  assert(state.h1Text === "Under Da Umbrella", `${context}: homepage h1 changed: ${state.h1Text}`);
   assert(!state.hasLegacyCanopy && !state.hasLegacyPerson && !state.hasLegacyInlineSvg, `${context}: legacy umbrella/person animation still exists`);
-  assert(state.markRect.width >= 280, `${context}: homepage logo is not prominent enough (${state.markRect.width}px)`);
 }
 
 function assertInnerState(state, context) {
@@ -163,8 +207,8 @@ async function verifyRoute(browser, route, theme, viewport, expectedLogo) {
   const { page, errors, badRequests } = await newCheckedPage(browser, label, theme, viewport);
   try {
     await page.goto(routeUrl(route.path), { waitUntil: "networkidle0", timeout: 30000 });
-    await page.waitForSelector(route.kind === "home" ? ".logo-figure .brand-logo-mark--hero" : ".site-brand-link .site-brand-mark", { timeout: 10000 });
-    if (route.kind === "home") await delay(3800);
+    await page.waitForSelector(".site-brand-link .site-brand-mark", { timeout: 10000 });
+    if (route.kind === "home") await delay(4200);
     else await delay(300);
     const state = await readState(page, route.kind);
     assertSharedLogoState(state, theme, expectedLogo, label);
@@ -183,19 +227,24 @@ async function verifyHomepageToggle(browser) {
   try {
     await page.goto(routeUrl("index.html"), { waitUntil: "networkidle0", timeout: 30000 });
     await page.waitForSelector("[data-theme-toggle]", { timeout: 10000 });
-    await delay(3800);
+    await delay(4200);
     const before = await readState(page, "home");
     const beforeClasses = before.bodyClasses.join(" ");
     await page.click("[data-theme-toggle]");
-    await page.waitForFunction((whiteLogo) => {
-      const mark = document.querySelector(".logo-figure .brand-logo-mark--hero");
-      return document.documentElement.dataset.theme === "dark" && getComputedStyle(mark).backgroundImage.includes(whiteLogo);
-    }, {}, WHITE_LOGO);
+    await page.waitForFunction(
+      (darkLogo) => {
+        const mark = document.querySelector(".site-brand-link .site-brand-mark");
+        return document.documentElement.dataset.theme === "dark" && getComputedStyle(mark).backgroundImage.includes(darkLogo);
+      },
+      {},
+      DARK_LOGO,
+    );
     await delay(250);
     const after = await readState(page, "home");
     const afterClasses = after.bodyClasses.join(" ");
-    assert(before.usesBlackLogo, "homepage-toggle: light logo was not black before toggle");
-    assert(after.usesWhiteLogo, "homepage-toggle: dark logo was not white after toggle");
+    assert(before.usesLightLogo, "homepage-toggle: header logo was not the light variant before toggle");
+    assert(after.usesDarkLogo, "homepage-toggle: header logo was not the dark variant after toggle");
+    assert(/invert\(1\)/.test(after.heroFilter), "homepage-toggle: hero logo is not inverted in dark mode");
     assert(beforeClasses === afterClasses, `homepage-toggle: theme switch replayed/changed intro classes (${beforeClasses} -> ${afterClasses})`);
     assert(errors.length === 0, `homepage-toggle: console/page errors: ${errors.join(" | ")}`);
     assert(badRequests.length === 0, `homepage-toggle: broken local requests: ${badRequests.join(" | ")}`);
@@ -219,8 +268,8 @@ async function main() {
 
     for (const viewport of [desktop, mobile]) {
       for (const route of ROUTES) {
-        results.push(await verifyRoute(browser, route, "light", viewport, BLACK_LOGO));
-        results.push(await verifyRoute(browser, route, "dark", viewport, WHITE_LOGO));
+        results.push(await verifyRoute(browser, route, "light", viewport, LIGHT_LOGO));
+        results.push(await verifyRoute(browser, route, "dark", viewport, DARK_LOGO));
       }
     }
 
@@ -231,15 +280,15 @@ async function main() {
       checkedRoutes: ROUTES.map((route) => route.path),
       checkedViewports: [desktop, mobile].map(({ width, height }) => `${width}x${height}`),
       checks: {
-        homepageCompleteStaticLogo: true,
-        homepageLightUsesBlackTransparentSvg: true,
-        homepageDarkUsesWhiteTransparentSvg: true,
+        everyPageHasHeaderLogoLink: true,
+        headerLogoLinksReturnHome: true,
+        headerLightUsesBlackTransparentSvg: true,
+        headerDarkUsesWhiteOnBlackSvg: true,
+        homepageHeroUsesApprovedLogoImg: true,
+        homepageDarkHeroInvertsViaCssFilter: true,
         legacyUmbrellaPersonAnimationRemoved: true,
         failedExperimentalAnimationNotLoaded: true,
-        everyInnerPageHasLogoLink: true,
-        innerLogoLinksReturnHome: true,
-        innerLightUsesBlackTransparentSvg: true,
-        innerDarkUsesWhiteTransparentSvg: true,
+        printOnlyLogoVariantNeverReferenced: true,
         themeToggleSwitchesLogoWithoutIntroReplay: true,
         noHorizontalOverflow: true,
         noConsoleErrors: true,

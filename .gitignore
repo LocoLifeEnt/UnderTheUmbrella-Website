@@ -72,6 +72,10 @@ supabase/.branches/
 __pycache__/
 *.pyc
 
+# Cloudflare tooling local state (Cloudflare deployment was removed; this only
+# guards against local wrangler runs leaving state behind)
+.wrangler/
+
 # Local-only development runtime data (backend/tooling source is tracked)
 server/dev-data/
 # Local share-proxy token — NEVER commit; rotate if exposed

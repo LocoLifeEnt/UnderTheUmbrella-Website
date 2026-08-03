@@ -1,6 +1,18 @@
+# Netlify build configuration for the Under Da Umbrella public website.
+#
+# This is a multi-page static Vite site: every page is a real .html file under
+# dist/ (index.html + pages/*.html), so there is intentionally NO catch-all
+# SPA rewrite — deep links resolve to real files and unknown paths must return
+# a genuine 404 instead of being rewritten to index.html.
+#
+# No Netlify Functions are used: the backend lives on Supabase (staging
+# project) Edge Functions + Postgres. Stripe runs in TEST mode only.
 [build]
   command = "npm run build"
   publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
 
 [[headers]]
   for = "/*"
