@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Under Da Umbrella membership options and customer portal benefits." />
+  <meta name="description" content="Under Da Umbrella membership — $9.99/month or $99/year launch plan, member discounts, revision benefits, and current enrollment status." />
   <title>Membership — Under Da Umbrella</title>
   <script src="../assets/theme-init.js"></script>
   <link rel="stylesheet" href="../assets/styles.css" />
@@ -25,44 +25,45 @@
     <section class="portal-shell" aria-labelledby="membership-title">
       <article class="portal-card">
         <p class="assistant-panel-kicker">Under Da Umbrella membership</p>
-        <h1 id="membership-title">One free portal plus three paid monthly tiers</h1>
-        <p class="builder-help">Discounts apply only to eligible purchases and follow the active offer rules. There is no standalone permanently-free 20% discount.</p>
-        <p class="unavailable-label"><strong>Paid enrollment is not currently offered.</strong> Monthly prices have not been owner-approved, so they are not published or guessed. Enrollment will open only after secure pricing and final terms are approved.</p>
+        <h1 id="membership-title">One free portal, one paid membership plan</h1>
+        <p class="builder-help">Membership rules below come from the active EVS launch catalog (evs-launch-v1). Discounts apply only to eligible purchases and follow the active offer rules.</p>
+        <p class="unavailable-label"><strong>Paid enrollment is not open yet.</strong> Recurring billing is not live — the membership foundation currently runs in the Stripe test sandbox only, and no paid membership or recurring charge is offered on this site. The launch plan below is the proposed launch-v1 plan.</p>
       </article>
 
       <section class="public-info-grid" aria-label="Membership options">
         <article class="portal-card membership-tier-card">
           <p class="assistant-panel-kicker">Free customer account</p>
           <h2>Customer Portal</h2>
-          <p class="tier-discount">5% one-time eligible discount</p>
-          <p>No recurring charge. A verified portal account can organize projects, receipts, delivery links, and account details. The introductory 5% discount is one-time and subject to eligibility.</p>
-          <a class="offer-button primary" href="auth.html?offer=free-portal-intro-5">Create Free Portal</a>
+          <p class="tier-discount">Free — no recurring charge</p>
+          <p>A verified portal account organizes projects, bookings, proofs, receipts, downloads, print reorders, and account details. Creating the account itself is free.</p>
+          <a class="offer-button primary" href="auth.html">Create a free account</a>
         </article>
 
         <article class="portal-card membership-tier-card">
-          <p class="assistant-panel-kicker">Paid monthly tier 1</p>
+          <p class="assistant-panel-kicker">Paid membership (proposed launch v1)</p>
           <h2>Umbrella Member</h2>
-          <p class="tier-discount">10% on eligible purchases</p>
-          <p>Monthly price: unavailable until approved. This benefit begins only after a paid membership is activated.</p>
-          <span class="status-pill" data-status-color="yellow">Enrollment unavailable</span>
-        </article>
-
-        <article class="portal-card membership-tier-card">
-          <p class="assistant-panel-kicker">Paid monthly tier 2</p>
-          <h2>Umbrella Plus</h2>
-          <p class="tier-discount">15% on eligible purchases</p>
-          <p>Monthly price: unavailable until approved. This benefit begins only after a paid membership is activated.</p>
-          <span class="status-pill" data-status-color="yellow">Enrollment unavailable</span>
-        </article>
-
-        <article class="portal-card membership-tier-card">
-          <p class="assistant-panel-kicker">Paid monthly tier 3</p>
-          <h2>Umbrella VIP</h2>
-          <p class="tier-discount">20% on eligible purchases</p>
-          <p>Monthly price: unavailable until approved. This benefit begins only after a paid membership is activated.</p>
-          <span class="status-pill" data-status-color="yellow">Enrollment unavailable</span>
+          <p class="tier-discount">$9.99 / month or $99 / year</p>
+          <ul class="membership-benefit-list">
+            <li><strong>10% off</strong> eligible EVS service labor</li>
+            <li><strong>5% off</strong> eligible standard prints (excludes shipping, tax, vendors, and specials)</li>
+            <li><strong>One extra consolidated revision round</strong> where the service supports revisions</li>
+          </ul>
+          <p>Benefits begin only after a paid membership is activated, and never apply retroactively to earlier orders.</p>
+          <a class="offer-button secondary" href="mailto:support@underdaumbrella.com?subject=Membership%20interest%20—%20notify%20me%20when%20enrollment%20opens">Notify me when enrollment opens</a>
+          <p><span class="status-pill" data-status-color="yellow">Enrollment unavailable — test-mode foundation only</span></p>
         </article>
       </section>
+
+      <article class="portal-card" aria-labelledby="membership-rules-title">
+        <h2 id="membership-rules-title">How member discounts work</h2>
+        <ul class="membership-benefit-list">
+          <li>One service discount at a time — the <strong>highest eligible discount</strong> applies. Discounts never stack unless a promotion explicitly says so.</li>
+          <li>Never discounted: <strong>taxes, tips, shipping, travel, permits, rentals, outsourcing, third-party licensing, or past orders</strong>.</li>
+          <li>Work already included in a package is never charged twice; a package upgrade charges only the difference.</li>
+          <li>A revision round is one consolidated list submitted at one time — a new concept, new source files, a reshoot, or changed scope is not a revision.</li>
+        </ul>
+        <p class="builder-help">Full details live in the <a href="evs-faq.html">EVS customer FAQ</a> and the <a href="evs-legal.html">EVS Legal Center</a>. Ready to book? <a href="evs.html">Open the EVS booking builder</a>.</p>
+      </article>
     </section>
   </main>
 </body>

@@ -4,6 +4,18 @@
     yellow: "Yellow — Pending / In Progress",
     red: "Red — Action Required",
   };
+  function bookingStatusColor(status) {
+    const value = String(status || "").toLowerCase();
+    if (/confirm|complete|paid|ready|active|succeed/.test(value)) return "green";
+    if (/cancel|fail|expired|action|overdue|error|declin/.test(value)) return "red";
+    return "yellow";
+  }
+  function statusLabel(status) {
+    return String(status || "pending")
+      .replaceAll("_", " ")
+      .replace(/\b\w/g, (letter) => letter.toUpperCase());
+  }
+  const LOADING_SKELETON = `<div class="skeleton-block" aria-hidden="true"></div><div class="skeleton-block" aria-hidden="true"></div><div class="skeleton-block" aria-hidden="true"></div>`;
   const scenarioMap = {
     "new-guest": {
       headline: "New Guest",

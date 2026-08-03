@@ -2377,3 +2377,18 @@ body.evs-builder-active .destination-grid--path {
     width: 100%;
   }
 }
+
+/* Membership benefit lists */
+.membership-benefit-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding-left: 20px;
+  color: var(--fg-soft);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.membership-benefit-list strong {
+  color: var(--fg);
+}
