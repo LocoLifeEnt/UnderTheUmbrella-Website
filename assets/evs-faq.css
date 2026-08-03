@@ -1,0 +1,120 @@
+.evs-faq-page {
+  min-height: 100svh;
+}
+
+.faq-shell {
+  width: min(920px, 100% - 36px);
+  margin: 0 auto;
+  padding: 132px 0 72px;
+}
+
+.faq-hero h1 {
+  max-width: 880px;
+  margin: 8px 0 14px;
+  font-size: clamp(2.5rem, 6.5vw, 4.6rem);
+  line-height: 0.95;
+  letter-spacing: -0.06em;
+}
+
+.faq-hero > p:not(.assistant-panel-kicker) {
+  max-width: 720px;
+  color: var(--fg-soft);
+  font-size: 1.05rem;
+  line-height: 1.55;
+}
+
+.faq-hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.faq-section {
+  margin-top: 34px;
+}
+
+.faq-section > h2 {
+  margin: 0 0 12px;
+  font-size: clamp(1.3rem, 3vw, 1.8rem);
+  letter-spacing: -0.035em;
+}
+
+.faq-item {
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface-solid) 94%, transparent);
+  box-shadow: var(--shadow-border);
+  backdrop-filter: blur(22px) saturate(145%);
+}
+
+.faq-item + .faq-item {
+  margin-top: 9px;
+}
+
+.faq-item > summary {
+  cursor: pointer;
+  padding: 15px 18px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  list-style: none;
+}
+
+.faq-item > summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-item > summary::after {
+  content: "+";
+  float: right;
+  color: var(--muted);
+  font-weight: 900;
+}
+
+.faq-item[open] > summary::after {
+  content: "–";
+}
+
+.faq-item > summary:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
+  border-radius: 18px;
+}
+
+.faq-item > p {
+  margin: 0;
+  padding: 0 18px 16px;
+  color: var(--fg-soft);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.faq-item a {
+  color: var(--fg);
+  font-weight: 750;
+}
+
+.faq-footer {
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
+  color: var(--fg-soft);
+  font-size: 0.86rem;
+  font-weight: 750;
+  text-align: center;
+}
+
+.faq-footer a {
+  color: var(--fg-soft);
+}
+
+.faq-footer a:hover,
+.faq-footer a:focus-visible {
+  color: var(--fg);
+}
+
+@media (max-width: 680px) {
+  .faq-shell {
+    width: min(920px, 100% - 20px);
+    padding: 104px 0 48px;
+  }
+}

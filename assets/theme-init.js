@@ -13,6 +13,7 @@
     const root = onPage ? "../" : "";
     const links = [
       ["Book Now", `${root}pages/evs.html`, "evs.html"],
+      ["EVS FAQ", `${root}pages/evs-faq.html`, "evs-faq.html"],
       ["Dashboard", `${root}pages/portal.html`, "portal.html"],
       ["Store", `${root}pages/store.html`, "store.html"],
       ["Membership", `${root}pages/membership.html`, "membership.html"],

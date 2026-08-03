@@ -138,10 +138,14 @@
       throw connectionError(error.message || "Function request failed.");
     }
     const data = await parseJson(response);
-    if (!response.ok)
-      throw new Error(
+    if (!response.ok) {
+      const error = new Error(
         data.publicMessage || data.error || FRIENDLY_CONNECTION_ERROR,
       );
+      error.status = response.status;
+      error.body = data;
+      throw error;
+    }
     return data;
   }
   function get(path) {
