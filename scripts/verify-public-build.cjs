@@ -51,7 +51,12 @@ const pricing = read('assets/config/evs-pricing.config.js');
 
 check(home.includes('Under Da Umbrella'), 'brand:home');
 check(!/Under the Umbrella/i.test([home, store, membership, theme].join('\n')), 'brand:no-old-public-name');
-check(theme.includes('?book=evs'), 'navigation:book-now-direct-evs');
+// Book Now must link directly to the EVS booking page (current public contract:
+// theme-init.js maps ["Book Now", `${root}pages/evs.html`, ...]).
+check(
+  theme.includes('["Book Now", `${root}pages/evs.html`'),
+  'navigation:book-now-direct-evs'
+);
 for (const label of ['Dashboard', 'Store', 'Membership', 'Log in']) {
   check(theme.toLowerCase().includes(label.toLowerCase()), `navigation:${label.toLowerCase().replaceAll(' ', '-')}`);
 }
