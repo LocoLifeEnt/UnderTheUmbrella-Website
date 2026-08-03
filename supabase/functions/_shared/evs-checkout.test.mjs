@@ -160,7 +160,124 @@ test('maps canonical line amounts directly into staging order line shapes', () =
 test('recognizes Postgres uniqueness and exclusion collisions', () => {
   assert.equal(isUniqueViolation({ code: '23505' }), true);
   assert.equal(isUniqueViolation({ message: 'duplicate key value' }), true);
+  assert.equal(isUniqueViolation({ code: '23P01' }), false);
   assert.equal(isBookingCollision({ code: '23P01' }), true);
   assert.equal(isBookingCollision({ message: 'violates exclusion constraint evs_booking_holds_no_staging_overlap' }), true);
+  assert.equal(isBookingCollision({ message: 'conflicting key value violates exclusion constraint "x"' }), true);
   assert.equal(isBookingCollision({ code: '23505' }), false);
+  assert.equal(isBookingCollision(null), false);
+});
+
+test('blocks quotes from the wrong catalog version or environment', () => {
+  const wrongVersion = parseCanonicalQuote(quote({ catalog_version: 'evs-launch-v0' }));
+  assert.match(canonicalQuoteBlockReason(wrongVersion), /not from the active staging catalog/i);
+
+  const wrongEnvironment = parseCanonicalQuote(quote({ data_environment: 'production' }));
+  assert.match(canonicalQuoteBlockReason(wrongEnvironment), /not from the active staging catalog/i);
+});
+
+test('blocks quotes with no payable amount due today', () => {
+  const free = parseCanonicalQuote(
+    quote({ total_cents: 0, amount_due_today_cents: 0, remaining_balance_cents: 0 }),
+  );
+  assert.match(canonicalQuoteBlockReason(free), /no payable amount due today/i);
+});
+
+test('tax-provider block wins over the generic manual-quote block', () => {
+  const both = parseCanonicalQuote(
+    quote({
+      requires_manual_quote: true,
+      checkout_eligible: false,
+      tax_status: 'provider_required',
+      manual_reasons: ['offer_requires_manual_approval', 'tax_provider_calculation_required'],
+    }),
+  );
+  assert.match(canonicalQuoteBlockReason(both), /Tax-provider calculation/i);
+});
+
+test('maps print and unknown canonical kinds to order line types', () => {
+  const parsed = parseCanonicalQuote(
+    quote({
+      line_items: [
+        { kind: 'offer', key: 'o', label: 'Offer', quantity: 1, unit_amount_cents: 10000, amount_cents: 10000 },
+        { kind: 'print', key: 'p', label: '8x10 Print', quantity: 2, unit_amount_cents: 1200, amount_cents: 2400 },
+        { kind: 'future_kind', key: 'x', label: 'Future line', quantity: 1, amount_cents: 500 },
+      ],
+      subtotal_cents: 12900,
+      total_cents: 12900,
+    }),
+  );
+  const lines = canonicalOrderLines(parsed);
+  assert.equal(lines[0].line_type, 'service');
+  assert.equal(lines[1].line_type, 'print');
+  assert.equal(lines[1].unit_amount_cents, 1200);
+  assert.equal(lines[2].line_type, 'other');
+  // No discount/tax lines are emitted when those totals are zero.
+  assert.equal(lines.length, 3);
+});
+
+test('canonical order lines reconcile against server totals (money never recomputed client-side)', () => {
+  const parsed = parseCanonicalQuote(
+    quote({
+      line_items: [
+        { kind: 'offer', key: 'o', label: 'Offer', quantity: 2, unit_amount_cents: 15000, amount_cents: 30000 },
+        { kind: 'add_on', key: 'a', label: 'Add-on', quantity: 1, unit_amount_cents: 2500, amount_cents: 2500 },
+      ],
+      subtotal_cents: 32500,
+      discount_cents: 3250,
+      tax_cents: 950,
+      total_cents: 30200,
+      amount_due_today_cents: 15100,
+      remaining_balance_cents: 15100,
+    }),
+  );
+  const lines = canonicalOrderLines(parsed);
+  const merchandise = lines
+    .filter((line) => !['discount', 'tax'].includes(line.line_type))
+    .reduce((sum, line) => sum + line.total_amount_cents, 0);
+  const discount = lines.find((line) => line.line_type === 'discount');
+  const tax = lines.find((line) => line.line_type === 'tax');
+  assert.equal(merchandise, parsed.subtotalCents);
+  assert.equal(discount?.total_amount_cents, -parsed.discountCents);
+  assert.equal(tax?.total_amount_cents, parsed.taxCents);
+  assert.equal(merchandise + (discount?.total_amount_cents || 0) + (tax?.total_amount_cents || 0), parsed.totalCents);
+  // Retainer split stays exactly as the server quoted it: due + balance = total.
+  assert.equal(parsed.amountDueTodayCents + parsed.remainingBalanceCents, parsed.totalCents);
+});
+
+test('rejects out-of-range base quantities and invalid account choices', () => {
+  for (const baseQuantity of [0, -1, 1000, 1.5, 'two']) {
+    assert.throws(
+      () => normalizeCheckoutInput({ offerKey: 'offer', baseQuantity, idempotencyKey: 'checkout-uuid-1' }),
+      /Base quantity/i,
+    );
+  }
+  assert.throws(
+    () => normalizeCheckoutInput({ offerKey: 'offer', accountChoice: 'admin_override', idempotencyKey: 'checkout-uuid-1' }),
+    /account choice/i,
+  );
+});
+
+test('rejects non-array catalog inputs and control characters in idempotency keys', () => {
+  assert.throws(
+    () => normalizeCheckoutInput({ offerKey: 'offer', addOns: { key: 'x' }, idempotencyKey: 'checkout-uuid-1' }),
+    /must be an array/i,
+  );
+  assert.throws(
+    () => normalizeCheckoutInput({ offerKey: 'offer', idempotencyKey: 'checkout-uuid-\n1' }),
+    /8 through 200 printable/i,
+  );
+});
+
+test('rejects negative canonical cents and out-of-range line quantities', () => {
+  assert.throws(() => parseCanonicalQuote(quote({ discount_cents: -1 })), /non-negative integer/i);
+  assert.throws(
+    () =>
+      parseCanonicalQuote(
+        quote({
+          line_items: [{ kind: 'offer', key: 'o', label: 'O', quantity: 1000, amount_cents: 100 }],
+        }),
+      ),
+    /quantity/i,
+  );
 });
